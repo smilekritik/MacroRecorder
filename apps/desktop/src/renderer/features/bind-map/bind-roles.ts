@@ -154,7 +154,8 @@ export function bindModeSuffix(
 ): string {
   const parts: string[] = [];
   if (macro.playback?.hotkeyScopedToTarget) {
-    parts.push(t('window-scoped'));
+    const processName = macro.playback.targetProcessName?.trim();
+    parts.push(processName ? t('Window-scoped: {0}').replace('{0}', () => processName) : t('window-scoped'));
   }
   if (macro.playback?.passThroughHotkey) {
     parts.push(t('passed through'));
@@ -253,7 +254,7 @@ export function conflictsFor(
     if (occupied.has(singleGestureKey)) {
       result.push(
         format(
-          t('{0} — this key is held by another application'),
+          t(virtualKey === 0x7b ? '{0} — reserved by Windows for the debugger.' : '{0} — global shortcut unavailable; owner not reported.'),
           getVirtualKeyName(virtualKey),
         ),
       );
@@ -264,7 +265,7 @@ export function conflictsFor(
     if (occupied.has(getGestureKey(b))) {
       result.push(
         format(
-          t('{0} — this combination is held by another application'),
+          t(b.virtualKey === 0x7b ? '{0} — reserved by Windows for the debugger.' : '{0} — global shortcut unavailable; owner not reported.'),
           formatHotkeyDisplay(b),
         ),
       );
@@ -310,7 +311,7 @@ export function buildTileTooltip(
 
   for (const macro of data.secondary) {
     lines.push(
-      format('second key of a combination: {0} · {1}', macro.name, formatHotkeyDisplay(macro.hotkey)),
+      format('second key of a combination: {0} · {1}', macro.name, formatHotkeyDisplay(macro.hotkey) + bindModeSuffix(macro, t)),
     );
   }
 

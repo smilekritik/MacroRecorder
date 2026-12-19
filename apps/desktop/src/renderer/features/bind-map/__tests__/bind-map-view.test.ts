@@ -115,6 +115,19 @@ describe('BindMapView Component Rendering', () => {
     expect(html).toContain('Close');
   });
 
+  it('shows a scoped target, not a guessed owner or a stale global target', () => {
+    const scoped = createSampleMacro({ playback: { ...DEFAULT_PLAYBACK_OPTIONS, hotkeyScopedToTarget: true, targetProcessName: 'editor.exe' } });
+    const global = createSampleMacro({ playback: { ...DEFAULT_PLAYBACK_OPTIONS, hotkeyScopedToTarget: false, targetProcessName: 'unused.exe' } });
+    const html = renderToString(React.createElement(BindMapView, {
+      macros: [scoped, { ...global, id: 'global' }],
+      probeAvailability: bindings => bindings.map(b => b.virtualKey !== 0x41 && b.virtualKey !== 0x7b),
+    }));
+    expect(html).toContain('Window-scoped: editor.exe');
+    expect(html).not.toContain('unused.exe');
+    expect(html).toContain('global shortcut unavailable; owner not reported.');
+    expect(html).toContain('F12 — reserved by Windows for the debugger.');
+  });
+
   it('renders all 5 semantic legend pills in English', () => {
     const html = renderToString(
       React.createElement(BindMapLegend, {
@@ -126,7 +139,7 @@ describe('BindMapView Component Rendering', () => {
     expect(html).toContain('disabled macro — click to enable');
     expect(html).toContain('application shortcut');
     expect(html).toContain('second key of a combination');
-    expect(html).toContain('held by another application');
+    expect(html).toContain('unavailable global shortcut');
   });
 
   it('renders Russian localization with catalog', () => {
@@ -150,7 +163,7 @@ describe('BindMapView Component Rendering', () => {
       expect(html).toContain('выключенный макрос — нажмите, чтобы включить');
       expect(html).toContain('бинд приложения');
       expect(html).toContain('вторая клавиша сочетания');
-      expect(html).toContain('занято другим приложением');
+      expect(html).toContain('недоступное глобальное сочетание');
       expect(html).toContain('Закрыть');
     } finally {
       currentTestLang = 'en';

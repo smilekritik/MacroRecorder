@@ -45,7 +45,7 @@ export const BindMapLegend: React.FC<BindMapLegendProps> = ({
     {
       bg: 'var(--color-conflict-surface)',
       border: 'var(--color-conflict)',
-      label: t('held by another application'),
+      label: t('unavailable global shortcut'),
       testId: 'legend-conflict',
     },
   ];

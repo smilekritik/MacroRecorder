@@ -379,7 +379,7 @@ describe('Foreign Conflict Probing', () => {
 
     const conflictsF5 = conflictsFor(0x74, [], occupied);
     expect(conflictsF5.length).toBe(1);
-    expect(conflictsF5[0]).toContain('held by another application');
+    expect(conflictsF5[0]).toContain('global shortcut unavailable; owner not reported.');
 
     const conflictsG = conflictsFor(0x47, [macro.hotkey], occupied);
     expect(conflictsG.length).toBe(1);
@@ -448,10 +448,10 @@ describe('Localization (EN / RU)', () => {
       'disabled macro — click to enable',
       'application shortcut',
       'second key of a combination',
-      'held by another application',
-      'A green key holds an enabled macro, a red one a disabled macro, a blue one an application shortcut, and a pink one a gesture already held by another program. Hover a modifier to light up the second keys of its combinations in yellow. Left click toggles the macro, right click offers to delete it. The same shortcut closes this window: {0}.',
-      '{0} — this key is held by another application',
-      '{0} — this combination is held by another application',
+      'unavailable global shortcut',
+      'A green key holds an enabled macro, a red one a disabled macro, a blue one an application shortcut, and a pink one a global shortcut unavailable to MacroRecorder. Hover a modifier to light up the second keys of its combinations in yellow. Left click toggles the macro, right click offers to delete it. The same shortcut closes this window: {0}.',
+      '{0} — global shortcut unavailable; owner not reported.',
+      '{0} — reserved by Windows for the debugger.',
       'Held by another application',
       'Configure',
       'Enable',

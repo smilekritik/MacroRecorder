@@ -5,11 +5,12 @@
 
 import React from 'react';
 import type { BindMapTile } from './types.js';
-import { TOTAL_CANVAS_WIDTH, TOTAL_CANVAS_HEIGHT } from './keyboard-layout.js';
+import { layoutDimensions, type KeyboardSize } from './keyboard-layout.js';
 import { BindMapKey } from './BindMapKey.js';
 import { BindMapMouse } from './BindMapMouse.js';
 
 export interface BindMapCanvasProps {
+  readonly keyboardSize?: KeyboardSize;
   readonly keyboardTiles: readonly BindMapTile[];
   readonly mouseTiles: readonly BindMapTile[];
   readonly hoveredTileId?: string | undefined;
@@ -21,6 +22,7 @@ export interface BindMapCanvasProps {
 }
 
 export const BindMapCanvas: React.FC<BindMapCanvasProps> = ({
+  keyboardSize = 100,
   keyboardTiles,
   mouseTiles,
   hoveredTileId,
@@ -30,13 +32,14 @@ export const BindMapCanvas: React.FC<BindMapCanvasProps> = ({
   onMouseLeaveTile,
   className = '',
 }) => {
+  const dimensions = layoutDimensions(keyboardSize);
   return (
     <div
       className={`flex items-center justify-center w-full h-full p-2 overflow-hidden ${className}`}
       data-testid="bind-map-canvas-container"
     >
       <svg
-        viewBox={`0 0 ${TOTAL_CANVAS_WIDTH} ${TOTAL_CANVAS_HEIGHT}`}
+        viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
         preserveAspectRatio="xMidYMid meet"
         className="w-full h-full max-w-[1360px] max-h-[420px] select-none drop-shadow-sm"
         data-testid="bind-map-svg"
@@ -58,6 +61,7 @@ export const BindMapCanvas: React.FC<BindMapCanvasProps> = ({
 
         {/* Mouse block */}
         <BindMapMouse
+          originX={dimensions.mouseX}
           tiles={mouseTiles}
           onClick={onClickTile}
           onContextMenu={onContextMenuTile}

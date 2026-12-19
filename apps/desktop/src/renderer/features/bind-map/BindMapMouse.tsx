@@ -8,6 +8,7 @@ import type { BindMapTile } from './types.js';
 import { MOUSE_BODY_GEOMETRY, MOUSE_ORIGIN_X } from './keyboard-layout.js';
 
 export interface BindMapMouseProps {
+  readonly originX?: number;
   readonly tiles: readonly BindMapTile[];
   readonly onClick?: ((tile: BindMapTile, anchorEl: SVGGraphicsElement) => void) | undefined;
   readonly onContextMenu?: ((tile: BindMapTile, event: React.MouseEvent) => void) | undefined;
@@ -16,6 +17,7 @@ export interface BindMapMouseProps {
 }
 
 export const BindMapMouse: React.FC<BindMapMouseProps> = ({
+  originX = MOUSE_ORIGIN_X,
   tiles,
   onClick,
   onContextMenu,
@@ -24,7 +26,7 @@ export const BindMapMouse: React.FC<BindMapMouseProps> = ({
 }) => {
   return (
     <g
-      transform={`translate(${MOUSE_ORIGIN_X}, 0)`}
+      transform={`translate(${originX}, 0)`}
       data-testid="bind-map-mouse-group"
       className="select-none"
     >

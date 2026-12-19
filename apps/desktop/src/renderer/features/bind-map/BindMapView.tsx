@@ -2,11 +2,12 @@
  * @macro-recorder/desktop - Full-Screen Binding Map View and Window Surface
  */
 
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useState } from 'react';
 import { useTranslation } from '../../hooks/useLocalization.js';
 import { useTheme } from '../../hooks/useTheme.js';
 import type { BindMapWindowProps } from './types.js';
 import { useBindMap } from './useBindMap.js';
+import type { KeyboardSize } from './keyboard-layout.js';
 import { BindMapCanvas } from './BindMapCanvas.js';
 import { BindMapLegend } from './BindMapLegend.js';
 import { MacroMenu } from './MacroMenu.js';
@@ -28,6 +29,12 @@ export const BindMapView: React.FC<BindMapWindowProps> = ({
   const { t, format } = useTranslation();
   const { resolvedTheme } = useTheme();
   const effectiveTheme = themeProp ?? resolvedTheme;
+  const [keyboardSize, setKeyboardSize] = useState<KeyboardSize>(() => {
+    try {
+      const saved = window.localStorage.getItem('bind-map-keyboard-size');
+      return saved === '60' ? 60 : saved === '75' ? 75 : 100;
+    } catch { return 100; }
+  });
 
   const {
     keyboardTiles,
@@ -50,6 +57,7 @@ export const BindMapView: React.FC<BindMapWindowProps> = ({
     closeMenu,
     handleOpenSettings,
   } = useBindMap({
+    keyboardSize,
     macros,
     preferences,
     probeAvailability,
@@ -100,7 +108,7 @@ export const BindMapView: React.FC<BindMapWindowProps> = ({
   if (!isOpen) return null;
 
   const hintText = format(
-    'A green key holds an enabled macro, a red one a disabled macro, a blue one an application shortcut, and a pink one a gesture already held by another program. Hover a modifier to light up the second keys of its combinations in yellow. Left click toggles the macro, right click offers to delete it. The same shortcut closes this window: {0}.',
+    'A green key holds an enabled macro, a red one a disabled macro, a blue one an application shortcut, and a pink one a global shortcut unavailable to MacroRecorder. Hover a modifier to light up the second keys of its combinations in yellow. Left click toggles the macro, right click offers to delete it. The same shortcut closes this window: {0}.',
     closeHotkey,
   );
 
@@ -123,11 +131,25 @@ export const BindMapView: React.FC<BindMapWindowProps> = ({
         >
           {hintText}
         </p>
+        <div role="group" aria-label={t('Keyboard size')} className="flex items-center justify-center gap-2 pt-2">
+          {([60, 75, 100] as const).map((size) => (
+            <button key={size} type="button" aria-pressed={keyboardSize === size}
+              className="px-3 py-1 rounded border border-[var(--color-border-subtle)] aria-pressed:border-[var(--color-focus)] aria-pressed:bg-[var(--color-surface-hover)]"
+              onClick={() => {
+                if (size === keyboardSize) return;
+                closeMenu();
+                setKeyboardSize(size);
+                try { window.localStorage.setItem('bind-map-keyboard-size', String(size)); }
+                catch { /* storage is optional */ }
+              }}>{size}%</button>
+          ))}
+        </div>
       </header>
 
       {/* Main Scalable Vector Canvas (Keyboard & Mouse) */}
       <main className="flex-1 flex items-center justify-center my-2 min-h-0 w-full overflow-hidden">
         <BindMapCanvas
+          keyboardSize={keyboardSize}
           keyboardTiles={keyboardTiles}
           mouseTiles={mouseTiles}
           hoveredTileId={hoveredTileId ?? undefined}

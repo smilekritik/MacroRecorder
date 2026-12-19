@@ -161,7 +161,7 @@ export const MacroMenu: React.FC<MacroMenuProps> = ({
         {tile.conflicts.map((conflict, i) => (
           <InfoRow
             key={`conflict-${i}`}
-            title={t('Held by another application')}
+            title={t('unavailable global shortcut')}
             subtitle={conflict}
             titleColor="var(--color-conflict)"
           />
@@ -203,7 +203,7 @@ export const MacroMenu: React.FC<MacroMenuProps> = ({
           <InfoRow
             key={`macro-secondary-${macro.id}`}
             title={macro.name}
-            subtitle={formatHotkeyDisplay(macro.hotkey)}
+            subtitle={formatHotkeyDisplay(macro.hotkey) + bindModeSuffix(macro, t)}
             noteText={t('second key')}
             noteColor="var(--color-warning)"
           />
@@ -295,7 +295,7 @@ const MenuItemRow: React.FC<MenuItemRowProps> = ({
           {title}
         </span>
         {subtitle && (
-          <span className="text-[11px] text-[var(--color-text-muted)] truncate">{subtitle}</span>
+          <span className="text-[11px] text-[var(--color-text-muted)] break-words">{subtitle}</span>
         )}
       </div>
       {actionText && (
@@ -335,7 +335,7 @@ const InfoRow: React.FC<InfoRowProps> = ({
           {title}
         </span>
         {subtitle && (
-          <span className="text-[11px] text-[var(--color-text-muted)] truncate">{subtitle}</span>
+          <span className="text-[11px] text-[var(--color-text-muted)] break-words">{subtitle}</span>
         )}
       </div>
       {noteText && (

@@ -27,6 +27,7 @@ import {
   rowTop,
   getAllLayoutCaps,
   computeKeyboardLayout,
+  layoutDimensions,
   computeMouseElements,
   MOUSE_BODY_GEOMETRY,
 } from '../keyboard-layout.js';
@@ -90,6 +91,27 @@ describe('Bind Map Geometry and Coordinate Math', () => {
       expect(key.y).toBeGreaterThanOrEqual(0);
       expect(key.x + key.width).toBeLessThanOrEqual(KEYBOARD_WIDTH);
       expect(key.y + key.height).toBeLessThanOrEqual(KEYBOARD_HEIGHT);
+    }
+  });
+
+  it.each([60, 75, 100] as const)('keeps the %i%% top view within its frame, without overlapping keys', (size) => {
+    const keys = computeKeyboardLayout(size);
+    const dim = layoutDimensions(size);
+    expect(keys).toHaveLength(size === 60 ? 61 : size === 75 ? 82 : 104);
+    expect(new Set(keys.map(k => k.id)).size).toBe(keys.length);
+    const vks = keys.map(k => k.vk);
+    expect(vks.includes(0x70)).toBe(size !== 60); // F1
+    expect(vks.includes(0x26)).toBe(size !== 60); // dedicated up arrow
+    expect(vks.includes(0x60)).toBe(size === 100); // numeric keypad zero
+    expect(vks).toContain(0x1b); // Escape in every layout
+    for (const [i, a] of keys.entries()) {
+      expect(a.x + a.width).toBeLessThanOrEqual(dim.mouseX - MOUSE_LEFT_GAP);
+      expect(a.y + a.height).toBeLessThanOrEqual(dim.height);
+      for (const b of keys.slice(i + 1)) {
+        if (a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height) {
+          throw new Error('Overlapping keys: ' + a.id + ' and ' + b.id);
+        }
+      }
     }
   });
 

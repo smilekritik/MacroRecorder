@@ -169,13 +169,14 @@ Turn any macro into an automated screen monitor using pixel detection.
 
 Press `F11` to toggle the full-screen visual keyboard and mouse map.
 
-- Displays your keyboard layout, navigation keys, numpad, and mouse zones.
+- Select **60%**, **75%**, or **100%** to match a physical ANSI keyboard. Only the view changes; your bindings stay in place. The map remembers its last size. The mouse remains visible in every view.
+- Hover a key or open its menu to inspect bindings. A window-scoped macro shows its configured target process when known. A failed Windows global-shortcut probe does not identify the owning executable; the map reports the owner as unknown rather than guessing. F12 is [reserved by Windows for the debugger](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey#remarks).
 - **Color Legend**:
   - **Green**: Macro bound and enabled.
   - **Red**: Macro bound but currently disabled.
   - **Blue**: Application system shortcut.
   - **Yellow**: Secondary key completing a modifier combination.
-  - **Pink**: Key shortcut already registered by another external program.
+  - **Pink**: Global shortcut unavailable to MacroRecorder (system reservation or registration conflict).
   - **Violet Outline**: Shortcut routed through low-level hooks (window-scoped or pass-through).
 - Click any key to inspect bound macros, toggle activation, or jump directly to the macro in the timeline editor.
 

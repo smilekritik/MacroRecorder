@@ -195,13 +195,22 @@ export interface PlacedLayoutKey {
 /**
  * Calculates absolute coordinates and sizes for every key in the keyboard layout.
  */
-export function computeKeyboardLayout(): readonly PlacedLayoutKey[] {
+export type KeyboardSize = 60 | 75 | 100;
+
+export function layoutDimensions(size: KeyboardSize) {
+  const width = size === 100 ? KEYBOARD_WIDTH : span(size === 75 ? 16 : 15);
+  const mouseX = width + MOUSE_LEFT_GAP;
+  const height = size === 100 ? KEYBOARD_HEIGHT : span(size === 75 ? 6 : 5);
+  return { mouseX, width: mouseX + MOUSE_WIDTH, height: Math.max(height, MOUSE_HEIGHT) };
+}
+
+export function computeKeyboardLayout(size: KeyboardSize = 100): readonly PlacedLayoutKey[] {
   const keys: PlacedLayoutKey[] = [];
   let keyIndex = 0;
 
   const placeRow = (rowKeys: readonly LayoutCap[], left: number, row: number) => {
     let x = left;
-    const y = rowTop(row);
+    const y = size === 100 ? rowTop(row) : KEY_PITCH * row;
     for (const k of rowKeys) {
       const width = span(k.width);
       if (!k.isSpacer) {
@@ -219,6 +228,24 @@ export function computeKeyboardLayout(): readonly PlacedLayoutKey[] {
       x += width + KEY_GAP;
     }
   };
+
+  if (size === 60) {
+    // ANSI 61-key: functions and arrows are hardware Fn layers, not dedicated keys.
+    placeRow([cap('Esc', 0x1b), ...MAIN_ROWS[1]!.slice(1)], 0, 0);
+    for (let r = 2; r < MAIN_ROWS.length; r++) placeRow(MAIN_ROWS[r]!, 0, r - 1);
+    return keys;
+  }
+  if (size === 75) {
+    // Compact ANSI: contiguous function row, navigation column and inverted-T arrows.
+    placeRow([...MAIN_ROWS[0]!.filter((k) => !k.isSpacer), cap('PrtSc', 0x2c), cap('Del', 0x2e), cap('Home', 0x24)], 0, 0);
+    placeRow([...MAIN_ROWS[1]!, cap('PgUp', 0x21)], 0, 1);
+    placeRow([...MAIN_ROWS[2]!, cap('PgDn', 0x22)], 0, 2);
+    placeRow([...MAIN_ROWS[3]!, cap('End', 0x23)], 0, 3);
+    placeRow([...MAIN_ROWS[4]!.slice(0, -1), cap('Shift', 0x10, 1.75), cap('↑', 0x26)], 0, 4);
+    placeRow([...MAIN_ROWS[5]!.slice(0, 4), cap('Alt', 0x12, 1.5), cap('Ctrl', 0x11, 1.5),
+      cap('←', 0x25), cap('↓', 0x28), cap('→', 0x27)], 0, 5);
+    return keys;
+  }
 
   for (let r = 0; r < MAIN_ROWS.length; r++) {
     placeRow(MAIN_ROWS[r]!, 0, r);

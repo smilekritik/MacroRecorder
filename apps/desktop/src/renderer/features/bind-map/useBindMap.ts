@@ -17,6 +17,7 @@ import { resolveBindMapTileStyle } from '../../design-system/bind-map-tokens.js'
 import type { BindMapTile, KeyRole, SystemCommand } from './types.js';
 import {
   computeKeyboardLayout,
+  type KeyboardSize,
   computeMouseElements,
   getAllLayoutCaps,
 } from './keyboard-layout.js';
@@ -31,6 +32,7 @@ import {
 } from './bind-roles.js';
 
 export interface UseBindMapOptions {
+  readonly keyboardSize?: KeyboardSize;
   readonly macros?: readonly MacroDefinition[] | undefined;
   readonly preferences?: AppPreferences | undefined;
   readonly probeAvailability?: ((bindings: readonly HotkeyBinding[]) => boolean[]) | undefined;
@@ -44,6 +46,7 @@ export interface UseBindMapOptions {
 }
 
 export function useBindMap({
+  keyboardSize = 100,
   macros = [],
   preferences,
   probeAvailability,
@@ -118,7 +121,7 @@ export function useBindMap({
 
   // Build raw tile models
   const rawKeyboardTiles = useMemo(() => {
-    const layout = computeKeyboardLayout();
+    const layout = computeKeyboardLayout(keyboardSize);
     return layout.map((k) => {
       const roles = partition((binding) => getKeyRole(binding, k.vk));
       const conflicts = conflictsFor(k.vk, roles.bindings, occupiedGestures, t, format);
@@ -166,7 +169,7 @@ export function useBindMap({
         ),
       };
     });
-  }, [partition, occupiedGestures, t, format]);
+  }, [keyboardSize, partition, occupiedGestures, t, format]);
 
   const rawMouseTiles = useMemo(() => {
     const layout = computeMouseElements();
