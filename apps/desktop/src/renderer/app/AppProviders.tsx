@@ -1,9 +1,3 @@
-/**
- * @macro-recorder/desktop - Unified Root Application Providers
- * Combines API bridge, Theme, Localization, Library, Timeline, and Dialog contexts
- * under a resilient top-level Error Boundary.
- */
-
 import React from 'react';
 import { ApiProvider } from '../state/ApiContext.js';
 import { ThemeProvider } from '../state/ThemeContext.js';

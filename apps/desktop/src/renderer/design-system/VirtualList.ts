@@ -73,10 +73,7 @@ export function computeVirtualRange({
   return { startIndex, endIndex, totalHeight, offsetY };
 }
 
-/**
- * High-performance virtualized list with keyboard navigation and robust selection preservation.
- * Guarantees that selected items are never lost when scrolled off-screen.
- */
+/** Selection is keyed by item ID, not by the visible row index. */
 export const VirtualList = forwardRef(function VirtualList<T>(
   {
     items,

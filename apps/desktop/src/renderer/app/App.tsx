@@ -1,8 +1,3 @@
-/**
- * @macro-recorder/desktop - Root Application Component
- * Top-level application tree combining providers, error boundary, and routing.
- */
-
 import React from 'react';
 import { AppProviders } from './AppProviders.js';
 import { AppRouter } from './AppRouter.js';

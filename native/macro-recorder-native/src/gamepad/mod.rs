@@ -1,14 +1,4 @@
-//! Gamepad capture, normalization, tester reading, virtual emulation, and driver integration.
-//!
-//! Covers:
-//! - `GamepadBits.cs`: Bit masks for standard XInput and ViGEm buttons.
-//! - `GamepadCaptureService.cs`: High-rate polling (125 Hz), edge diffing, deadzone quantization, and duplicate filtering.
-//! - `GamepadReader.cs`: Unified snapshot reader for Xbox (XInput) and DS4 (WGI) controllers for the tester window.
-//! - `Ds4Mapping.cs`: Normalization of DualShock 4 axes, button labels, and hat positions from Windows.Gaming.Input.
-//! - `XInputNative.cs`: Dynamic loading and polling of XInput devices (slots 0..3).
-//! - `ViGEmClientNative.cs`, `VirtualXboxController.cs`, `VirtualDualShock4Controller.cs`: Virtual gamepad output on ViGEmBus.
-//! - `SharedVirtualGamepad.cs`: Process-wide persistent virtual controller with neutral reset on stop/disconnect.
-//! - `HidHideService.cs`: Physical HID game controller concealment during playback with strict exclusion of keyboards and mice.
+//! Physical gamepad capture via XInput and Windows.Gaming.Input, and virtual output via ViGEmBus.
 
 pub mod capture;
 pub mod ds4_mapping;

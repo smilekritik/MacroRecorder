@@ -1,6 +1,4 @@
-//! Virtual Xbox 360 and DualShock 4 controller implementations.
-//!
-//! `VirtualDualShock4Controller.cs`, and `IVirtualGamepadDevice.cs`.
+//! Virtual Xbox 360 and DualShock 4 controllers backed by ViGEmBus.
 
 use crate::error::{NativeError, NativeResult};
 use crate::gamepad::types::{GamepadAxis, GamepadBits, GamepadButton};

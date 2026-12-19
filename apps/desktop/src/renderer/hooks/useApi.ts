@@ -92,10 +92,6 @@ export function createMockApi(
   };
 }
 
-/**
- * Hook to safely obtain the typed IPC API bridge without importing Electron or Node directly.
- * Adheres strictly to unprivileged renderer security rules.
- */
 export function useApi(): MacroRecorderApi {
   if (typeof window !== 'undefined' && window.macroRecorderApi) {
     return window.macroRecorderApi;

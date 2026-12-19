@@ -24,7 +24,7 @@ export function TimelineToolbar({
   return React.createElement(
     'div',
     { className: 'reference-timeline-toolbar select-none' },
-    // Status text / dirty indicator line
+
     statusText &&
       React.createElement(
         'div',
@@ -34,11 +34,10 @@ export function TimelineToolbar({
         statusText,
       ),
 
-    // Button groups row
     React.createElement(
       'div',
       { className: 'reference-timeline-button-groups' },
-      // Left Group: Add controls
+
       React.createElement(
         'div',
         { className: 'reference-timeline-add-actions' },
@@ -72,7 +71,6 @@ export function TimelineToolbar({
         ),
       ),
 
-      // Right Group: Edit, Delete, Undo, Save
       React.createElement(
         'div',
         { className: 'reference-timeline-edit-actions' },

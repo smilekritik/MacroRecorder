@@ -1,8 +1,4 @@
-//! High-resolution precision waiter.
-//!
-//! Employs a hybrid strategy: a Win32 high-resolution waitable timer for coarse delays
-//! (> 2 ms), followed by a CPU spin-wait with `spin_loop` for sub-millisecond precision,
-//! preventing timer drift and landing on absolute deadlines within microseconds.
+//! Waits against an absolute QPC deadline, sleeping for coarse delays and spinning for the remainder.
 
 use std::ptr;
 use std::time::Duration;
@@ -75,13 +71,12 @@ impl Drop for WaitableTimerGuard {
     }
 }
 
-/// Precision waiter providing monotonic microsecond scheduling with zero cumulative delay.
+/// Waits against a monotonic deadline.
 pub struct PrecisionWaiter;
 
 impl PrecisionWaiter {
     /// Synchronously waits until the absolute monotonic deadline specified by
     /// `start_timestamp + paused_ticks + target_microseconds`.
-    ///
     pub fn until(
         start_timestamp: i64,
         target_microseconds: i64,
@@ -115,7 +110,7 @@ impl PrecisionWaiter {
         Ok(())
     }
 
-    /// Asynchronous variant of `until` suitable for offloaded async execution.
+    /// Runs the wait on a worker; receiving its result blocks the polling thread.
     pub async fn until_async(
         start_timestamp: i64,
         target_microseconds: i64,
@@ -167,7 +162,7 @@ impl PrecisionWaiter {
                     } else if res == WAIT_TIMEOUT.0 {
                         remaining_ms = remaining_ms.saturating_sub(slice);
                     } else {
-                        // Unexpected wait error, break to fallback
+                        // End the coarse wait; the caller spins until the deadline.
                         break;
                     }
                 }

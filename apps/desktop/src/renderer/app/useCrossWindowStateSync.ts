@@ -1,13 +1,8 @@
-/**
- * @macro-recorder/desktop - Cross-Window State Synchronization Hook
- * Coordinates live state sync across all open BrowserWindows using BroadcastChannel.
- * Guarantees theme, language, library, macro state, and hotkeys remain in lockstep.
- */
+/** Broadcasts state changes to other open renderer windows. */
 
 import { useEffect, useRef, useCallback } from 'react';
 import { useThemeContext } from '../state/ThemeContext.js';
 import { useLocalization } from '../hooks/useLocalization.js';
-import { useApi } from '../hooks/useApi.js';
 import type {
   ThemeSyncPayload,
   LanguageSyncPayload,
@@ -27,7 +22,6 @@ export interface UseCrossWindowStateSyncOptions {
 export function useCrossWindowStateSync(options: UseCrossWindowStateSyncOptions = {}) {
   const { mode, setMode } = useThemeContext();
   const { language, setLanguage } = useLocalization();
-  const api = useApi();
 
   const themeChannelRef = useRef<BroadcastChannel | null>(null);
   const languageChannelRef = useRef<BroadcastChannel | null>(null);
@@ -229,17 +223,6 @@ export function useCrossWindowStateSync(options: UseCrossWindowStateSyncOptions 
     },
     [],
   );
-
-  // --- 6. Push Subscriptions on Window Lifecycle ---
-  useEffect(() => {
-    const unsub = api.on('window:state-changed', (_info: unknown) => {
-      // Refresh or handle remote window focus/close
-    });
-
-    return () => {
-      unsub();
-    };
-  }, [api]);
 
   return {
     broadcastTheme,

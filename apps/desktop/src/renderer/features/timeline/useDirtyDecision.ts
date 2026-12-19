@@ -1,7 +1,4 @@
-/**
- * Hook for guarding unsaved timeline changes during navigation, selection switch, or window closing.
- * Conforms to the requirement: Unsaved changes cannot be lost through selection, minimize, close, import, or quit flows.
- */
+/** Holds a pending action until the user chooses Save, Discard or Cancel. */
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 

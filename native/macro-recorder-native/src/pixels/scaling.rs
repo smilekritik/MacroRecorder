@@ -1,15 +1,10 @@
-//! Display coordinate scaling primitives and DPI transformations.
-//!
-//! Covers:
-//! - Rescales pixel coordinates between arbitrary source and target DPI values
-//! - Reproduces golden import rescaling fixtures (e.g. 96 DPI -> 144 DPI maps (100, 200) to (150, 300))
-//! - Clamps coordinates to monitor or desktop boundaries
+//! DPI conversion and clamping for monitor and desktop coordinates.
 
 use crate::pixels::monitor::ScreenRect;
 
 /// Rescales an individual scalar coordinate or dimension from `source_dpi` to `target_dpi`.
 ///
-/// Uses standard midpoint rounding `Math.Round(val * target / source)`.
+/// Halfway values round away from zero.
 /// If source or target DPI is 0, or if both are equal, returns `val` untouched.
 #[inline]
 pub fn scale_coordinate(val: i32, source_dpi: u32, target_dpi: u32) -> i32 {
@@ -77,8 +72,6 @@ mod tests {
 
     #[test]
     fn test_spec_dpi_golden_fixture_96_to_144() {
-        // Spec requirement:
-        // "Package exported at 96 DPI imported at 144 DPI rescales (100, 200) to (150, 300)."
         let (scaled_x, scaled_y) = scale_point(100, 200, 96, 144);
         assert_eq!(scaled_x, 150);
         assert_eq!(scaled_y, 300);

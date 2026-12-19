@@ -1,9 +1,3 @@
-/**
- * @macro-recorder/desktop - Application Route Dispatcher
- * Parses window routing from window.location.search, hash, or overrides.
- * Renders the designated legacy window surface with 1-to-1 fidelity (all 20 surfaces).
- */
-
 import React, { useLayoutEffect, useMemo } from 'react';
 import { MainWindowView } from './MainWindowView.js';
 import { BindMapWindowView } from './BindMapWindowView.js';

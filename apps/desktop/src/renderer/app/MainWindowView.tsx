@@ -84,9 +84,6 @@ export function MainWindowView({
     onLibraryChange: () => {
       void library.refetch();
     },
-    onMacroStateChange: (_state) => {
-      // Keep UI in sync with remote engine updates
-    },
   });
 
   // Controllers for playback and recording

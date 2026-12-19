@@ -1,9 +1,4 @@
-/**
- * @macro-recorder/desktop - Application Error Boundary & Surface
- * Catches unhandled React component exceptions, invokes native emergency release,
- * and presents diagnostic recovery options.
- * Guarantees that no renderer error can leave native inputs held or macro loops running.
- */
+/** Sends a best-effort emergency stop if a component crashes. */
 
 import React, { Component, type ErrorInfo } from 'react';
 import { IpcChannels } from '../../../../../packages/contracts/src/index.js';
@@ -42,7 +37,6 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
 
     this.setState({ errorInfo });
 
-    // Guarantee: emergency release call to prevent stranded inputs!
     if (this.props.onEmergencyRelease) {
       this.props.onEmergencyRelease();
     } else if (

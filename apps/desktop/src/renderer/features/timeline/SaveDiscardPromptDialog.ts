@@ -1,8 +1,3 @@
-/**
- * Decision dialog when navigating away from a macro with unsaved changes.
- * Guarantees that unsaved changes cannot be lost through selection, close, or import flows.
- */
-
 import React from 'react';
 import { Modal } from '../../design-system/Modal.js';
 import { Button } from '../../design-system/Button.js';
