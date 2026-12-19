@@ -3,7 +3,7 @@
  * row subscriptions, and timeline edit operations.
  */
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import type {
   Guid,
   MacroDefinition,
@@ -17,17 +17,18 @@ import {
 
 export interface UseTimelineControllerOptions {
   readonly macro: MacroDefinition | null;
+  readonly editor?: TimelineEditor | undefined;
   readonly onStatusChange?: ((status: string) => void) | undefined;
   readonly onSelectionRequested?: ((selectedIds: ReadonlyArray<string>) => void) | undefined;
 }
 
 export function useTimelineController({
   macro,
+  editor: sharedEditor,
   onStatusChange,
   onSelectionRequested,
 }: UseTimelineControllerOptions) {
-  const editorRef = useRef<TimelineEditor>(new TimelineEditor());
-  const editor = editorRef.current;
+  const [editor] = useState(() => sharedEditor ?? new TimelineEditor());
 
   const [version, setVersion] = useState(0);
   const [isDirty, setIsDirty] = useState(false);

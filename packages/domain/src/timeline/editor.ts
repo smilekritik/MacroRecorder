@@ -268,6 +268,10 @@ export class TimelineEditor {
     this._maxUndoDepth = options?.maxUndoDepth ?? 100;
   }
 
+  public get activeMacro(): MacroDefinition | null {
+    return this._macro;
+  }
+
   public get rows(): readonly TimelineRow[] {
     return this._rows;
   }

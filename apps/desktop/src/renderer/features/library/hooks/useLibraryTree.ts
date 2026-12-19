@@ -3,7 +3,7 @@
  * Manages tree expansion, node selection, search and tag filtering, and visible node flattening.
  */
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import type { MacroDefinition } from '../../../../../../../packages/contracts/src/index.js';
 import {
   buildLibraryTree,
@@ -14,6 +14,7 @@ import {
 export interface UseLibraryTreeProps {
   readonly macros: readonly MacroDefinition[];
   readonly folders: readonly string[];
+  readonly controlledSelection?: boolean | undefined;
   readonly initialSelectedMacroId?: string | null | undefined;
   readonly initialSelectedFolder?: string | null | undefined;
   readonly modifiedMacroIds?: ReadonlySet<string> | undefined;
@@ -23,17 +24,17 @@ export interface UseLibraryTreeProps {
 export function useLibraryTree({
   macros,
   folders,
+  controlledSelection = false,
   initialSelectedMacroId = null,
   initialSelectedFolder = null,
   modifiedMacroIds = new Set<string>(),
   onSelectionChange,
 }: UseLibraryTreeProps) {
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(() => {
-    if (initialSelectedMacroId) return `macro:${initialSelectedMacroId}`;
-    if (initialSelectedFolder) return `folder:${normalizeFolder(initialSelectedFolder)}`;
-    return null;
-  });
+  const suppliedNodeId = initialSelectedMacroId ? `macro:${initialSelectedMacroId}`
+    : initialSelectedFolder != null ? `folder:${normalizeFolder(initialSelectedFolder)}` : null;
+  const [localNodeId, setLocalNodeId] = useState(suppliedNodeId);
+  const selectedNodeId = controlledSelection ? suppliedNodeId : localNodeId;
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
@@ -114,11 +115,6 @@ export function useLibraryTree({
     return { selectedMacro: null, selectedFolder: null };
   }, [selectedNodeId, macros]);
 
-  // Notify selection change
-  useEffect(() => {
-    onSelectionChange?.(selectedMacro, selectedFolder);
-  }, [selectedMacro, selectedFolder, onSelectionChange]);
-
   const toggleFolder = useCallback((folderPath: string) => {
     const norm = normalizeFolder(folderPath);
     setExpandedFolders((prev) => {
@@ -169,17 +165,21 @@ export function useLibraryTree({
     setExpandedFolders(new Set());
   }, []);
 
-  const selectNode = useCallback((nodeId: string | null) => {
-    setSelectedNodeId(nodeId);
-  }, []);
-
   const selectMacro = useCallback((macro: MacroDefinition | null) => {
-    setSelectedNodeId(macro ? `macro:${macro.id}` : null);
-  }, []);
+    if (!controlledSelection) setLocalNodeId(macro ? `macro:${macro.id}` : null);
+    onSelectionChange?.(macro, macro ? normalizeFolder(macro.folder) : null);
+  }, [controlledSelection, onSelectionChange]);
 
-  const selectFolder = useCallback((folderPath: string | null) => {
-    setSelectedNodeId(folderPath !== null ? `folder:${normalizeFolder(folderPath)}` : null);
-  }, []);
+  const selectFolder = useCallback((folder: string | null) => {
+    const path = folder === null ? null : normalizeFolder(folder);
+    if (!controlledSelection) setLocalNodeId(path === null ? null : `folder:${path}`);
+    onSelectionChange?.(null, path);
+  }, [controlledSelection, onSelectionChange]);
+
+  const selectNode = useCallback((nodeId: string | null) => {
+    if (nodeId?.startsWith('folder:')) selectFolder(nodeId.slice(7));
+    else selectMacro(macros.find(m => m.id === nodeId?.replace(/^macro:/, '')) ?? null);
+  }, [macros, selectFolder, selectMacro]);
 
   return {
     expandedFolders,

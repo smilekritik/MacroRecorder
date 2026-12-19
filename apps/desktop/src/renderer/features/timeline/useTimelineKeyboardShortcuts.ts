@@ -2,7 +2,7 @@
  * Precise keyboard shortcut hook for the Timeline Editor.
  */
 
-import { useEffect, useCallback } from 'react';
+import { useCallback, type KeyboardEvent } from 'react';
 
 export interface UseTimelineKeyboardShortcutsOptions {
   readonly isEnabled?: boolean | undefined;
@@ -30,14 +30,14 @@ export function useTimelineKeyboardShortcuts({
   onEscape,
 }: UseTimelineKeyboardShortcutsOptions) {
   const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (!isEnabled) return;
+    (e: KeyboardEvent<HTMLElement>) => {
+      if (!isEnabled || e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
 
       const target = e.target as HTMLElement | null;
       const isInput =
         target &&
         (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' ||
           target.isContentEditable);
 
       // In input editors, allow Escape and Tab, but don't intercept standard typing shortcuts
@@ -130,10 +130,5 @@ export function useTimelineKeyboardShortcuts({
     ],
   );
 
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [handleKeyDown]);
+  return handleKeyDown;
 }

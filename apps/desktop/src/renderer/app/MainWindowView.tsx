@@ -4,9 +4,11 @@
  * playback/record options, diagnostics, status bar, and dialog overlays.
  */
 
-import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { MacroDefinition, ActivationMode } from '../../../../../packages/contracts/src/index.js';
 import { IpcChannels } from '../../../../../packages/contracts/src/index.js';
+import { TimelineEditor } from '../../../../../packages/domain/src/timeline/editor.js';
+import { DirtyNavigationDialog } from '../features/library/components/DirtyNavigationDialog.js';
 import { MacroLibraryPanel } from '../features/library/components/MacroLibraryPanel.js';
 import { MacroDetailsHeader } from '../features/library/components/MacroDetailsHeader.js';
 import { TimelineEditorView } from '../features/timeline/TimelineEditorView.js';
@@ -67,17 +69,23 @@ export function MainWindowView({
   const [activeTab, setActiveTab] = useState<MainWindowTab>(initialTab);
   const [selectedMacroId, setSelectedMacroId] = useState<string | null>(initialMacroId ?? null);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
-  const [isDirty, setIsDirty] = useState(false);
+  const [timeline] = useState(() => new TimelineEditor());
+  const subscribe = useCallback((notify: () => void) => timeline.subscribe(notify), [timeline]);
+  const getDirty = () => selectedMacroId !== null && timeline.isDirty(selectedMacroId);
+  const isDirty = useSyncExternalStore(subscribe, getDirty, () => false);
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const saveInFlight = useRef<Promise<boolean> | null>(null);
   const [sidebarWidth, setSidebarWidth] = useState(300);
   const libraryColumnRef = useRef<HTMLDivElement | null>(null);
   const resizeController = useRef<AbortController | null>(null);
   useEffect(() => () => resizeController.current?.abort(), []);
 
-  // Selected macro lookup
-  const currentMacro = useMemo<MacroDefinition | null>(() => {
-    if (!selectedMacroId) return null;
-    return library.macros.find((m) => m.id === selectedMacroId) ?? null;
-  }, [library.macros, selectedMacroId]);
+  const storedMacro = library.macros.find(m => m.id === selectedMacroId) ?? null;
+  // The timeline mutates its working copy. A refetch must never replace a dirty draft.
+  const cleanCopy = useMemo(() => storedMacro && structuredClone(storedMacro), [storedMacro]);
+  const currentMacro = isDirty && timeline.activeMacro?.id === selectedMacroId
+    ? timeline.activeMacro : cleanCopy;
 
   // Cross-window state sync
   const { broadcastLibraryMutation, broadcastMacroState } = useCrossWindowStateSync({
@@ -121,35 +129,61 @@ export function MainWindowView({
   useDpiBehavior();
   useFocusRestoration();
 
-  // Unsaved changes policy guard
-  const { guardNavigation } = useUnsavedChangesPolicy({
+  const writes = useRef<Promise<void>>(Promise.resolve());
+  const updateStoredMacro = (id: string, apply: (stored: MacroDefinition) => MacroDefinition) => {
+    const operation = writes.current.then(async () => {
+      const result = await api.invoke(IpcChannels.STORAGE_LOAD_LIBRARY, { requestId: crypto.randomUUID() });
+      if (!result.success) throw new Error(result.error.message);
+      const stored = result.data.macros.find(item => item.id === id);
+      if (!stored) throw new Error(t('Macro not found'));
+      const updated = apply(stored);
+      await library.saveMacro(updated);
+      await library.refetch();
+      broadcastLibraryMutation('saved', id);
+      return updated;
+    });
+    writes.current = operation.then(() => undefined, () => undefined);
+    return operation;
+  };
+
+  const saveDraft = (macro: MacroDefinition): Promise<boolean> => {
+    if (saveInFlight.current) return saveInFlight.current;
+    const snapshot = structuredClone(macro);
+    setSaveError('');
+    setSaving(true);
+    const operation = (async () => {
+      try {
+        await updateStoredMacro(snapshot.id, stored => ({ ...stored, events: snapshot.events }));
+        if (JSON.stringify(macro.events) !== JSON.stringify(snapshot.events)) return false;
+        timeline.markSaved(snapshot.id);
+        return true;
+      } catch (error) {
+        setSaveError(error instanceof Error ? error.message : String(error));
+        return false;
+      } finally {
+        saveInFlight.current = null;
+        setSaving(false);
+      }
+    })();
+    saveInFlight.current = operation;
+    return operation;
+  };
+
+  const { guardNavigation, promptState } = useUnsavedChangesPolicy({
     isDirty,
     currentMacro,
-    onSaveMacro: async (macro) => {
-      try {
-        await library.saveMacro(macro);
-        setIsDirty(false);
-        broadcastLibraryMutation('saved', macro.id);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    onDiscardChanges: () => {
-      setIsDirty(false);
-    },
+    onSaveMacro: saveDraft,
+    onDiscardChanges: () => { if (currentMacro) timeline.forget(currentMacro.id); },
   });
 
-  // Handle macro selection
-  const handleSelectMacro = useCallback(
-    (macro: MacroDefinition | null) => {
-      guardNavigation(() => {
-        setSelectedMacroId(macro ? macro.id : null);
-        setIsDirty(false);
-      });
-    },
-    [guardNavigation],
-  );
+  const handleSelectMacro = (macro: MacroDefinition | null, folder: string | null) => {
+    if (selectedMacroId === (macro?.id ?? null) && selectedFolder === folder) return;
+    guardNavigation(() => {
+      setSaveError('');
+      setSelectedMacroId(macro?.id ?? null);
+      setSelectedFolder(folder);
+    });
+  };
 
   // App Keyboard shortcuts
   useAppKeyboardShortcuts({
@@ -183,14 +217,7 @@ export function MainWindowView({
     onToggleBindMap: () => {
       void api.invoke(IpcChannels.WINDOWS_OPEN, { requestId: `bind-map-${Date.now()}`, windowId: 'BindMapWindow' });
     },
-    onSave: () => {
-      if (currentMacro) {
-        void library.saveMacro(currentMacro).then(() => {
-          setIsDirty(false);
-          broadcastLibraryMutation('saved', currentMacro.id);
-        });
-      }
-    },
+    onSave: () => { if (currentMacro && isDirty && !promptState) void saveDraft(currentMacro); },
   });
 
   // Activity Status & Header indicator
@@ -318,17 +345,15 @@ export function MainWindowView({
   };
 
   // Macro property update helpers
-  const handleUpdateMacro = useCallback(
-    (updater: (prev: MacroDefinition) => MacroDefinition) => {
-      if (!currentMacro) return;
-      const updated = updater(currentMacro);
-      void library.saveMacro(updated).then(() => {
-        setIsDirty(false);
-        broadcastLibraryMutation('saved', updated.id);
-      });
-    },
-    [currentMacro, library, broadcastLibraryMutation],
-  );
+  const handleUpdateMacro = (updater: (prev: MacroDefinition) => MacroDefinition) => {
+    if (!storedMacro) return;
+    void updateStoredMacro(storedMacro.id, updater).then(updated => {
+      const active = timeline.activeMacro;
+      if (active?.id === updated.id && timeline.isDirty(active.id)) {
+        Object.assign(active, updated, { events: active.events });
+      }
+    }).catch(error => setSaveError(error instanceof Error ? error.message : String(error)));
+  };
 
   return (
     <div className="reference-main-window flex flex-col h-screen w-screen select-none overflow-hidden">
@@ -364,7 +389,7 @@ export function MainWindowView({
         <div ref={libraryColumnRef} style={{ width: sidebarWidth }} className="reference-library-column">
           <MacroLibraryPanel
             macros={library.macros} folders={library.folders} selectedMacroId={selectedMacroId} selectedFolder={selectedFolder}
-            onSelectMacro={handleSelectMacro} onSelectFolder={setSelectedFolder}
+            onNavigate={handleSelectMacro}
             onSaveMacro={async macro => { await library.saveMacro(macro); broadcastLibraryMutation('saved', macro.id); }}
             onDeleteMacro={async macroId => { const result = await library.deleteMacro(macroId); broadcastLibraryMutation('deleted', macroId); return result; }}
             onRestoreMacro={async params => { await library.restoreMacro(params); broadcastLibraryMutation('restored'); }}
@@ -438,9 +463,8 @@ export function MainWindowView({
                   onAssignHotkey={hotkey => handleUpdateMacro(previous => ({ ...previous, hotkey }))}
                   onAddTag={tag => handleUpdateMacro(previous => ({ ...previous, tags: [...(previous.tags ?? []), tag] }))}
                   onRemoveTag={tag => handleUpdateMacro(previous => ({ ...previous, tags: (previous.tags ?? []).filter(item => item !== tag) }))} />
-                <TimelineEditorView onStartRecording={handleRecordClick} onImportFile={() => { void handleImport(selectedFolder ?? ''); }} onSelectedTimeChange={setSelectedTimeMs} macro={currentMacro} availableMacroNames={library.macros.map(item => item.name)}
-                  onSaveMacro={async updated => { await library.saveMacro(updated); setIsDirty(false); broadcastLibraryMutation('saved', updated.id); }}
-                  onStatusChange={() => setIsDirty(true)} />
+                <TimelineEditorView key={currentMacro.id} editor={timeline} onStartRecording={handleRecordClick} onImportFile={() => { void handleImport(selectedFolder ?? ''); }} onSelectedTimeChange={setSelectedTimeMs} macro={currentMacro} availableMacroNames={library.macros.map(item => item.name)}
+                  onSaveMacro={async updated => { await saveDraft(updated); }} />
               </>}
               {activeTab === 'playback' && <PlaybackOptionsView options={currentMacro.playback} onChange={playback => handleUpdateMacro(previous => ({ ...previous, playback }))} openWindows={playback.openWindows} onRefreshWindows={() => { void playback.refreshOpenWindows(); }} />}
               {activeTab === 'record' && <RecordingOptionsView options={currentMacro.recording} onChange={recording => handleUpdateMacro(previous => ({ ...previous, recording }))} />}
@@ -456,6 +480,8 @@ export function MainWindowView({
           </div>}
         </main>
       </div>
+      <DirtyNavigationDialog state={promptState} saving={saving} error={saveError} />
+      {saveError && !promptState && <div role="alert">{saveError}</div>}
       {importReport && <ImportReportDialog isOpen={true} report={importReport} onClose={() => setImportReport(null)} />}
       <RecordingChoiceDialog
         isOpen={recording.isChoiceDialogOpen}

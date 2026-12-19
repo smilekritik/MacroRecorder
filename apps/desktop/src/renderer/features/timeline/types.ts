@@ -6,6 +6,7 @@ import type {
   MacroDefinition,
   MacroEvent,
 } from '../../../../../../packages/contracts/src/index.js';
+import type { TimelineEditor } from '../../../../../../packages/domain/src/timeline/editor.js';
 import type { TimelineRow } from '../../../../../../packages/domain/src/timeline/types.js';
 
 /**
@@ -115,6 +116,7 @@ export interface TimelineToolbarProps {
  * Props for the complete TimelineEditorView component.
  */
 export interface TimelineEditorViewProps {
+  readonly editor?: TimelineEditor | undefined;
   readonly onStartRecording?: (() => void) | undefined;
   readonly onImportFile?: (() => void) | undefined;
   readonly onSelectedTimeChange?: ((timeMs: number | null) => void) | undefined;

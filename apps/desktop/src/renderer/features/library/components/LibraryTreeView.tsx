@@ -101,6 +101,9 @@ export function LibraryTreeView({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (e.defaultPrevented || !e.currentTarget.contains(target) ||
+          target.closest('input, textarea, select') || target.isContentEditable) return;
       const selectedIndex = flattenedNodes.findIndex((n) => n.id === selectedNodeId);
       const currentNode = selectedIndex >= 0 ? flattenedNodes[selectedIndex] : null;
 
@@ -114,6 +117,7 @@ export function LibraryTreeView({
       // Delete: Delete node
       if (e.key === 'Delete' && currentNode) {
         e.preventDefault();
+        e.stopPropagation();
         onDeleteNode(currentNode);
         return;
       }

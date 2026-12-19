@@ -12,11 +12,9 @@ import { Button } from '../../../design-system/Button.js';
 import { TextPromptDialog } from '../../../design-system/ConfirmDialog.js';
 import { LibraryTreeView } from './LibraryTreeView.js';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog.js';
-import { DirtyNavigationDialog } from './DirtyNavigationDialog.js';
 import { useLibraryTree } from '../hooks/useLibraryTree.js';
 import { useLibraryDragDrop } from '../hooks/useLibraryDragDrop.js';
 import { useLibraryActions } from '../hooks/useLibraryActions.js';
-import { useDirtyNavigation } from '../hooks/useDirtyNavigation.js';
 
 export interface MacroLibraryPanelProps {
   readonly macros: readonly MacroDefinition[];
@@ -35,6 +33,7 @@ export interface MacroLibraryPanelProps {
   readonly onMacroCreated?: ((macroId: string) => void) | undefined;
   readonly onExport?: ((macro?: MacroDefinition | null) => void) | undefined;
   readonly onOpenFolderInExplorer?: ((folderPath: string) => void) | undefined;
+  readonly onNavigate?: ((macro: MacroDefinition | null, folder: string | null) => void) | undefined;
   readonly onSelectMacro?: ((macro: MacroDefinition | null) => void) | undefined;
   readonly onSelectFolder?: ((folderPath: string | null) => void) | undefined;
   readonly onStatusMessage?: ((msg: string) => void) | undefined;
@@ -58,6 +57,7 @@ export function MacroLibraryPanel({
   onMacroCreated,
   onExport,
   onOpenFolderInExplorer,
+  onNavigate,
   onSelectMacro,
   onSelectFolder,
   onStatusMessage,
@@ -83,24 +83,6 @@ export function MacroLibraryPanel({
     readonly onConfirm: () => void;
   } | null>(null);
 
-  // Selected macro lookup
-  const currentMacro = macros.find((m) => m.id === selectedMacroId) ?? null;
-
-  // Dirty navigation hook
-  const {
-    modifiedMacroIds,
-    guardNavigation,
-    promptState,
-  } = useDirtyNavigation({
-    currentMacro,
-    onSaveMacro: async (m) => {
-      await onSaveMacro(m, true);
-    },
-    onDiscardMacro: () => {
-      // Discarding simply leaves unmodified state
-    },
-  });
-
   // Library Tree hook
   const {
     toggleFolder,
@@ -122,8 +104,9 @@ export function MacroLibraryPanel({
     folders,
     initialSelectedMacroId: selectedMacroId,
     initialSelectedFolder: initialFolder,
-    modifiedMacroIds,
+    controlledSelection: !!onNavigate,
     onSelectionChange: (macro, folder) => {
+      if (onNavigate) return onNavigate(macro, folder);
       onSelectMacro?.(macro);
       onSelectFolder?.(folder);
     },
@@ -180,17 +163,6 @@ export function MacroLibraryPanel({
     },
     onStatusMessage,
   });
-
-  // Safe navigation wrapper
-  const handleSelectNodeGuarded = useCallback(
-    (node: LibraryTreeNodeData) => {
-      const targetMacroId = !node.isFolder && node.macro ? node.macro.id : null;
-      guardNavigation(targetMacroId, () => {
-        selectNode(node.id);
-      });
-    },
-    [guardNavigation, selectNode],
-  );
 
   // --- Modal Triggers ---
 
@@ -347,7 +319,7 @@ export function MacroLibraryPanel({
           selectedNodeId={selectedNodeId}
           dropTargetId={dropTargetId}
           hasClipboardContent={Boolean(clipboard)}
-          onSelectNode={handleSelectNodeGuarded}
+          onSelectNode={node => selectNode(node.id)}
           onToggleExpand={toggleFolder}
           onExpandFolder={expandFolder}
           onCollapseFolder={collapseFolder}
@@ -450,8 +422,6 @@ export function MacroLibraryPanel({
         />
       )}
 
-      {/* Dirty Navigation Dialog */}
-      <DirtyNavigationDialog state={promptState} />
     </aside>
   );
 }

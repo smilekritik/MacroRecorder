@@ -30,6 +30,7 @@ export function useAppKeyboardShortcuts(handlers: AppKeyboardShortcutsHandlers =
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       const isTextInput =
         target &&
@@ -95,13 +96,13 @@ export function useAppKeyboardShortcuts(handlers: AppKeyboardShortcutsHandlers =
         return;
       }
 
-      if (e.key === 'F2') {
+      if (e.key === 'F2' && handlers.onRename) {
         e.preventDefault();
         handlers.onRename?.();
         return;
       }
 
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && handlers.onEscape) {
         e.preventDefault();
         handlers.onEscape?.();
         return;
@@ -109,12 +110,12 @@ export function useAppKeyboardShortcuts(handlers: AppKeyboardShortcutsHandlers =
 
       // Alt + Arrow keys for timeline movement
       if (e.altKey && !e.ctrlKey && !e.shiftKey) {
-        if (e.key === 'ArrowUp') {
+        if (e.key === 'ArrowUp' && handlers.onMoveUp) {
           e.preventDefault();
           handlers.onMoveUp?.();
           return;
         }
-        if (e.key === 'ArrowDown') {
+        if (e.key === 'ArrowDown' && handlers.onMoveDown) {
           e.preventDefault();
           handlers.onMoveDown?.();
           return;
@@ -122,7 +123,7 @@ export function useAppKeyboardShortcuts(handlers: AppKeyboardShortcutsHandlers =
       }
 
       // Delete key
-      if (e.key === 'Delete') {
+      if (e.key === 'Delete' && handlers.onDelete) {
         e.preventDefault();
         handlers.onDelete?.();
         return;
@@ -136,17 +137,17 @@ export function useAppKeyboardShortcuts(handlers: AppKeyboardShortcutsHandlers =
           handlers.onSave?.();
           return;
         }
-        if (keyUpper === 'Z') {
+        if (keyUpper === 'Z' && handlers.onUndo) {
           e.preventDefault();
           handlers.onUndo?.();
           return;
         }
-        if (keyUpper === 'C') {
+        if (keyUpper === 'C' && handlers.onCopy) {
           e.preventDefault();
           handlers.onCopy?.();
           return;
         }
-        if (keyUpper === 'V') {
+        if (keyUpper === 'V' && handlers.onPaste) {
           e.preventDefault();
           handlers.onPaste?.();
           return;
@@ -157,9 +158,12 @@ export function useAppKeyboardShortcuts(handlers: AppKeyboardShortcutsHandlers =
   );
 
   useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown, true);
+    const emergency = (event: KeyboardEvent) => { if (event.key === 'F10') handleKeyDown(event); };
+    window.addEventListener('keydown', emergency, true);
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('keydown', emergency, true);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [handleKeyDown]);
 }

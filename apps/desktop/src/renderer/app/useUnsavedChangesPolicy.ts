@@ -4,7 +4,7 @@
  * Presents Save/Discard/Cancel decision prompt.
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type { MacroDefinition } from '../../../../../packages/contracts/src/index.js';
 
 export interface UnsavedChangesPromptState {
@@ -30,32 +30,45 @@ export function useUnsavedChangesPolicy({
 }: UseUnsavedChangesPolicyOptions) {
   const [promptState, setPromptState] = useState<UnsavedChangesPromptState | null>(null);
 
+  const pending = useRef(false);
+  const saving = useRef(false);
+
   /**
    * Guards a pending navigation action with the dirty check.
    */
   const guardNavigation = useCallback(
     (proceed: () => void): void => {
+      if (pending.current) return;
       if (!isDirty || !currentMacro) {
         proceed();
         return;
       }
 
+      pending.current = true;
       setPromptState({
         isOpen: true,
         macro: currentMacro,
         onSaveAndProceed: async () => {
-          const success = await onSaveMacro(currentMacro);
+          if (saving.current || !pending.current) return;
+          saving.current = true;
+          let success = false;
+          try { success = await onSaveMacro(currentMacro); } finally { saving.current = false; }
           if (success) {
+            pending.current = false;
             setPromptState(null);
             proceed();
           }
         },
         onDiscardAndProceed: () => {
+          if (saving.current || !pending.current) return;
+          pending.current = false;
           onDiscardChanges?.();
           setPromptState(null);
           proceed();
         },
         onCancel: () => {
+          if (saving.current) return;
+          pending.current = false;
           setPromptState(null);
         },
       });
@@ -83,6 +96,6 @@ export function useUnsavedChangesPolicy({
     isDirty,
     promptState,
     guardNavigation,
-    dismissPrompt: () => setPromptState(null),
+    dismissPrompt: () => promptState?.onCancel(),
   };
 }

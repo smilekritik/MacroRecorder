@@ -10,7 +10,6 @@ import type { TimelineRow } from '../../../../../../packages/domain/src/timeline
 import { AddActionDialog } from '../actions/AddActionDialog.js';
 import { EmptyMacroStart } from './EmptyMacroStart.js';
 import type { ActionDialogSubmitResult } from '../actions/types.js';
-import { SaveDiscardPromptDialog } from './SaveDiscardPromptDialog.js';
 import { ScaleTimeDialog } from './ScaleTimeDialog.js';
 import { TimelineTable } from './TimelineTable.js';
 import { TimelineToolbar } from './TimelineToolbar.js';
@@ -18,7 +17,6 @@ import type {
   TimelineColumnId,
   TimelineEditorViewProps,
 } from './types.js';
-import { useDirtyDecision } from './useDirtyDecision.js';
 import { useTimelineController } from './useTimelineController.js';
 import { useTimelineKeyboardShortcuts } from './useTimelineKeyboardShortcuts.js';
 import { useTimelineSelection } from './useTimelineSelection.js';
@@ -28,6 +26,7 @@ export function TimelineEditorView({
   onImportFile,
   onSelectedTimeChange,
   macro,
+  editor,
   availableMacroNames = [],
   onSaveMacro,
   onStatusChange,
@@ -50,6 +49,7 @@ export function TimelineEditorView({
 
   const controller = useTimelineController({
     macro,
+    editor,
     onStatusChange: handleStatusChange,
     onSelectionRequested: (selectedIds) => {
       selection.setSelectedKeyList(selectedIds);
@@ -60,22 +60,6 @@ export function TimelineEditorView({
     () => controller.rows.map((r) => r.event.id),
     [controller.rows],
   );
-
-  // Dirty decision guard
-  const dirtyGuard = useDirtyDecision({
-    isDirty: controller.isDirty,
-    macroName: macro?.name ?? 'Macro',
-    onSave: async () => {
-      if (macro) {
-        await onSaveMacro?.(macro);
-        controller.markSaved();
-      }
-    },
-    onDiscard: () => {
-      controller.editor.forget(macro?.id ?? '');
-      controller.refreshState();
-    },
-  });
 
   // Selected events and anchor resolution
   const selectedRows = useMemo(() => {
@@ -182,15 +166,18 @@ export function TimelineEditorView({
   };
 
   const handleSave = async () => {
-    if (macro) {
-      await onSaveMacro?.(macro);
-      controller.markSaved();
+    if (!macro || !onSaveMacro) return;
+    try {
+      await onSaveMacro(macro);
+      if (!editor) controller.markSaved();
+    } catch (error) {
+      handleStatusChange(error instanceof Error ? error.message : String(error));
     }
   };
 
   // Bind all keyboard shortcuts
-  useTimelineKeyboardShortcuts({
-    isEnabled: !isAddDialogOpen && !isScaleDialogOpen && !dirtyGuard.isPromptOpen,
+  const handleKeyDown = useTimelineKeyboardShortcuts({
+    isEnabled: !isAddDialogOpen && !isScaleDialogOpen,
     onDelete: handleDeleteSelected,
     onCopy: handleCopy,
     onPaste: handlePaste,
@@ -214,6 +201,7 @@ export function TimelineEditorView({
   return React.createElement(
     'div',
     {
+      onKeyDown: handleKeyDown,
       className: `reference-timeline-editor flex flex-col flex-1 min-h-0 w-full ${className}`,
     },
     // An empty macro asks how to fill it; a table with no rows would say nothing useful.
@@ -282,13 +270,5 @@ export function TimelineEditorView({
       onScale: (factor) => controller.scaleTimeline(factor, selectedEventIds),
     }),
 
-    // Unsaved Changes Save/Discard Decision Dialog
-    React.createElement(SaveDiscardPromptDialog, {
-      isOpen: dirtyGuard.isPromptOpen,
-      macroName: dirtyGuard.macroName,
-      onSave: dirtyGuard.handleSaveDecision,
-      onDiscard: dirtyGuard.handleDiscardDecision,
-      onCancel: dirtyGuard.handleCancelDecision,
-    }),
   );
 }

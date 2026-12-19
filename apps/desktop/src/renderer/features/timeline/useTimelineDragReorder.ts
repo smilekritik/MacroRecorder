@@ -37,7 +37,9 @@ export function useTimelineDragReorder({
   );
 
   const updateDropTarget = useCallback(
-    (rowIndex: number, isAfter: boolean) => {
+    (rowIndex: number, isAfter: boolean, x: number, y: number) => {
+      const start = dragStartPosRef.current;
+      if (!start || Math.hypot(x - start.x, y - start.y) < 4) return;
       setDragState((prev) => {
         if (prev.dropTargetIndex === rowIndex && prev.isDropAfter === isAfter) {
           return prev;
@@ -76,14 +78,8 @@ export function useTimelineDragReorder({
 
   const completeDrag = useCallback(
     (totalItemCount: number) => {
-      if (dragState.isDragging && dragState.draggedIds.length > 0) {
-        let insertionIndex: number;
-        if (dragState.dropTargetIndex === null) {
-          insertionIndex = totalItemCount;
-        } else {
-          insertionIndex = dragState.dropTargetIndex + (dragState.isDropAfter ? 1 : 0);
-        }
-        insertionIndex = Math.max(0, Math.min(totalItemCount, insertionIndex));
+      if (dragState.isDragging && dragState.draggedIds.length > 0 && dragState.dropTargetIndex !== null) {
+        const insertionIndex = Math.min(totalItemCount, dragState.dropTargetIndex + (dragState.isDropAfter ? 1 : 0));
         onReorder(dragState.draggedIds, insertionIndex);
       }
 

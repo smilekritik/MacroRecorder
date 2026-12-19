@@ -144,7 +144,9 @@ export function TimelineTable({
     if (hoveredIndex >= 0 && hoveredIndex < rows.length) {
       const rowTop = hoveredIndex * itemHeight;
       const isAfter = relativeY >= rowTop + itemHeight / 2;
-      dragReorder.updateDropTarget(hoveredIndex, isAfter);
+      dragReorder.updateDropTarget(hoveredIndex, isAfter, e.clientX, e.clientY);
+    } else if (hoveredIndex >= rows.length && rows.length) {
+      dragReorder.updateDropTarget(rows.length - 1, true, e.clientX, e.clientY);
     }
   };
 
