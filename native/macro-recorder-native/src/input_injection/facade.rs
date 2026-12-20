@@ -10,7 +10,7 @@ use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 use crate::error::{NativeError, NativeResult};
-use crate::input_injection::confirmation::{next_marker, ConfirmationTracker};
+use crate::input_injection::confirmation::{next_marker, ConfirmationTracker, INJECTION_MARKER_BASE};
 use crate::input_injection::global_injector::{
     build_keyboard_input, build_mouse_button_input, build_mouse_move_input,
     build_mouse_wheel_input, build_text_inputs, dispatch_inputs,
@@ -457,12 +457,12 @@ impl WindowsInputInjector {
         // Global release of all pressed keys
         let (global_keys, global_buttons) = self.state_tracker.drain_global_held();
         for vk in global_keys {
-            let input = build_keyboard_input(vk, 0, false, true, false, 0);
+            let input = build_keyboard_input(vk, 0, false, true, false, INJECTION_MARKER_BASE);
             let _ = dispatch_inputs(&[input]);
         }
 
         for btn in global_buttons {
-            let input = build_mouse_button_input(btn, false, 0);
+            let input = build_mouse_button_input(btn, false, INJECTION_MARKER_BASE);
             let _ = dispatch_inputs(&[input]);
         }
 

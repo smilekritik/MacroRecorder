@@ -486,7 +486,7 @@ describe('Electron Main IPC Infrastructure and Security', () => {
       } as unknown as WebContents;
       configureWebContentsSecurity(mockWc, { openExternal });
 
-      const allowed = 'https://github.com/smilekritik/MacroRecorder/releases/tag/v1.0.0';
+      const allowed = 'https://github.com/smilekritik/MacroRecorder/releases/tag/v1.1.0';
       expect(openHandler!({ url: allowed }).action).toBe('deny');
       expect(openHandler!({ url: 'https://evil.com/smilekritik' }).action).toBe('deny');
       expect(openExternal.mock.calls).toEqual([[allowed]]);

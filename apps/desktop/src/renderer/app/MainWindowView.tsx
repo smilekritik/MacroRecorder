@@ -490,7 +490,7 @@ export function MainWindowView({
         onCancel={recording.handleChoiceCancelled}
       />
       <footer className="reference-statusbar">
-        <div><a href="https://github.com/smilekritik" target="_blank" rel="noreferrer">@kritik</a><a href="https://github.com/smilekritik/MacroRecorder/releases/tag/v1.0.0" target="_blank" rel="noreferrer">v1.0.0</a></div>
+        <div><a href="https://github.com/smilekritik" target="_blank" rel="noreferrer">@kritik</a><a href="https://github.com/smilekritik/MacroRecorder/releases/tag/v1.1.0" target="_blank" rel="noreferrer">v1.1.0</a></div>
         <span>{t('Emergency stop')}: F10</span>
       </footer>
     </div>

@@ -25,8 +25,8 @@ if errorlevel 1 goto :failed
 echo.
 echo Build succeeded. Output is in %~dp0artifacts\packages
 echo   Portable app: MacroRecorder-portable-win-x64\MacroRecorder.exe
-echo   Setup archive: MacroRecorder-Setup-1.0.0-x64.exe
-echo   Portable ZIP: MacroRecorder-1.0.0-win-x64-portable.zip
+echo   Setup archive: MacroRecorder-Setup-1.1.0-x64.exe
+echo   Portable ZIP: MacroRecorder-1.1.0-win-x64-portable.zip
 popd
 exit /b 0
 

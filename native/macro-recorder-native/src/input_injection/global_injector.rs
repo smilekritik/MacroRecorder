@@ -13,6 +13,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 
 use crate::error::{NativeError, NativeResult};
+use crate::input_injection::confirmation::INJECTION_MARKER_BASE;
 use crate::input_injection::scan_code::compute_send_input_keyboard_params;
 use crate::input_injection::state_tracker::MouseButton;
 use crate::input_injection::text_expansion::expand_text_to_key_units;
@@ -153,7 +154,7 @@ pub fn build_mouse_wheel_input(wheel_delta: i32, is_horizontal: bool, marker: us
 
 /// Builds the complete sequence of `INPUT` structs for typing Unicode text.
 ///
-/// Diagnostics marker is attached to the very last input in the chain.
+/// Tag the entire batch as playback, but confirm only the last input.
 pub fn build_text_inputs(text: Option<&str>, marker: usize) -> Vec<INPUT> {
     let units = expand_text_to_key_units(text);
     if units.is_empty() {
@@ -165,7 +166,7 @@ pub fn build_text_inputs(text: Option<&str>, marker: usize) -> Vec<INPUT> {
 
     for (index, unit) in units.into_iter().enumerate() {
         let is_last = index == count - 1;
-        let extra_info = if is_last { marker } else { 0 };
+        let extra_info = if is_last { marker } else { INJECTION_MARKER_BASE };
 
         let (vk, scan, flags) = if unit.is_virtual_key {
             // Virtual key (e.g. Enter for newlines)
@@ -216,13 +217,13 @@ mod tests {
 
     #[test]
     fn test_build_text_inputs_marker_on_last_element() {
-        let marker = 0x4D520042;
-        let inputs = build_text_inputs(Some("Hi"), marker);
+        let marker = crate::input_injection::confirmation::next_marker();
+        let inputs = build_text_inputs(Some("\nX"), marker);
         assert_eq!(inputs.len(), 4);
         unsafe {
-            assert_eq!(inputs[0].Anonymous.ki.dwExtraInfo, 0);
-            assert_eq!(inputs[1].Anonymous.ki.dwExtraInfo, 0);
-            assert_eq!(inputs[2].Anonymous.ki.dwExtraInfo, 0);
+            for input in &inputs[..3] {
+                assert_eq!(input.Anonymous.ki.dwExtraInfo, INJECTION_MARKER_BASE);
+            }
             assert_eq!(inputs[3].Anonymous.ki.dwExtraInfo, marker);
         }
     }

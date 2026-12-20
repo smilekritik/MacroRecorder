@@ -232,7 +232,7 @@ export function createDiagnosticBundleSummary(params: {
   readonly privacyDisclaimer?: string | undefined;
 }): DiagnosticBundleSummary {
   const generatedAt = params.generatedAt ?? new Date().toISOString();
-  const appVersion = params.appVersion ?? '1.0.0.0';
+  const appVersion = params.appVersion ?? '1.1.0.0';
   const os =
     params.os ??
     (typeof process !== 'undefined' ? `${process.platform} ${process.arch}` : 'Windows');

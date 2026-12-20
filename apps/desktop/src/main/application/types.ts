@@ -24,7 +24,7 @@ export type {
   RunHistoryEntry,
   WindowInspectionSnapshot,
 } from '../ipc/types.js';
-import type { DispatchReceipt as ContractDispatchReceipt } from '../../../../../packages/contracts/src/index.js';
+import type { DispatchReceipt as ContractDispatchReceipt, HotkeySource } from '../../../../../packages/contracts/src/index.js';
 import type {
   AppPreferences,
   EngineState,
@@ -97,6 +97,7 @@ export interface HotkeyRegistration {
   readonly isMacroHotkey?: boolean | undefined;
   readonly macroId?: string | undefined;
   readonly passThrough?: boolean | undefined;
+  readonly hotkeySource?: HotkeySource | undefined;
   readonly targetWindowOnly?: boolean | undefined;
   readonly targetHwnd?: number | undefined;
   readonly mouseButton?: string | undefined;

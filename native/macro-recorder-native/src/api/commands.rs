@@ -55,6 +55,7 @@ pub struct RegisterNativeHotkeyCommand {
     pub mouse_button: Option<String>,
     pub wheel: Option<String>,
     pub pass_through: Option<bool>,
+    pub hotkey_source: Option<String>,
     pub scope_process: Option<String>,
     pub scope_title: Option<String>,
     pub macro_id: Option<String>,

@@ -295,6 +295,9 @@ export function toWireMacroDefinition(
       TargetMode: macro.playback.targetMode,
       FocusLossBehavior: macro.playback.focusLossBehavior,
       PassThroughHotkey: macro.playback.passThroughHotkey,
+      ...(macro.playback.hotkeySource && macro.playback.hotkeySource !== 'Both'
+        ? { HotkeySource: macro.playback.hotkeySource }
+        : {}),
       HotkeyScopedToTarget: macro.playback.hotkeyScopedToTarget,
       TargetProcessName: macro.playback.targetProcessName,
       TargetWindowTitle: macro.playback.targetWindowTitle,

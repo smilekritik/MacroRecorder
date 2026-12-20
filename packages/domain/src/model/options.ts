@@ -34,6 +34,7 @@ export function createDefaultPlaybackOptions(partial?: Partial<PlaybackOptions>)
     targetMode: partial?.targetMode ?? DEFAULT_PLAYBACK_OPTIONS.targetMode,
     focusLossBehavior: partial?.focusLossBehavior ?? DEFAULT_PLAYBACK_OPTIONS.focusLossBehavior,
     passThroughHotkey: partial?.passThroughHotkey ?? DEFAULT_PLAYBACK_OPTIONS.passThroughHotkey,
+    hotkeySource: partial?.hotkeySource ?? DEFAULT_PLAYBACK_OPTIONS.hotkeySource,
     hotkeyScopedToTarget:
       partial?.hotkeyScopedToTarget ?? DEFAULT_PLAYBACK_OPTIONS.hotkeyScopedToTarget,
     targetProcessName: partial?.targetProcessName ?? DEFAULT_PLAYBACK_OPTIONS.targetProcessName,
@@ -242,6 +243,13 @@ export class PlaybackOptionsModel implements PlaybackOptions {
   }
   public set FocusLossBehavior(val: FocusLossBehavior) {
     this.focusLossBehavior = val;
+  }
+
+  public get hotkeySource(): PlaybackOptions['hotkeySource'] {
+    return this._options.hotkeySource;
+  }
+  public set hotkeySource(val: PlaybackOptions['hotkeySource']) {
+    this._options = { ...this._options, hotkeySource: val };
   }
 
   public get passThroughHotkey(): boolean {

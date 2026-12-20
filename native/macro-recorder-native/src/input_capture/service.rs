@@ -505,9 +505,9 @@ impl InputCaptureService {
             }
             WM_HOTKEY => {
                 let id = wparam.0 as u32;
-                // Dispatch hotkey through HotkeyManager (swallows synthetic injected keys)
-                if let Some(action) = shared.hotkey_manager.handle_wm_hotkey(id) {
-                    action();
+                // HotkeyManager checks the source observed by the low-level hook.
+                if let Some((action, source)) = shared.hotkey_manager.handle_wm_hotkey(id) {
+                    action(source);
 
                     // Deliver hotkey trigger callback if registered
                     let cb_opt = {
@@ -574,7 +574,7 @@ mod tests {
             false,
             false,
         );
-        let action = Arc::new(|| {});
+        let action = Arc::new(|_| {});
         let id = service
             .register_hotkey(binding, action, None)
             .expect("register hotkey");

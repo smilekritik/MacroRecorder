@@ -56,12 +56,29 @@ describe('PlaybackTargetingView and targeting controls', () => {
     );
 
     expect(html).toContain('Input delivery mode');
+    expect(html).toContain('Hotkey source');
+    expect(html).toContain('Physical and synthetic');
     expect(html).toContain(
       'System SendInput simulates keyboard and mouse input in the currently active window.',
     );
     expect(html).toContain('Pass the hotkey through to the app');
     expect(html).toContain('When target loses focus');
     expect(html).toContain('On-screen cards');
+  });
+
+  it.each([
+    ['Physical', 'Physical only'],
+    ['Synthetic', 'Synthetic only'],
+  ] as const)('displays the saved %s hotkey source', (hotkeySource, label) => {
+    const html = renderToString(
+      React.createElement(PlaybackTargetingView, {
+        options: createDefaultPlaybackOptions({ hotkeySource }),
+        openWindows: [],
+        onChange: () => {},
+        onRefreshWindows: () => {},
+      }),
+    );
+    expect(html).toContain(label);
   });
 
   it('renders target window picker when SpecificWindow delivery mode is active', () => {

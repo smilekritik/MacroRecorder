@@ -180,7 +180,7 @@ async function buildProduction(config) {
   // Step 7: Create Production package.json for ASAR Root
   const packageJsonContent = {
     name: 'macro-recorder',
-    version: '1.0.0',
+    version: JSON.parse(fs.readFileSync(path.join(workspaceRoot, 'package.json'), 'utf8')).version,
     main: 'main.cjs',
   };
   fs.writeFileSync(path.join(outDir, 'package.json'), JSON.stringify(packageJsonContent, null, 2), 'utf-8');

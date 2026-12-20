@@ -12,6 +12,9 @@ export const InputDevice = {
 export type InputDevice = (typeof InputDevice)[keyof typeof InputDevice];
 export const inputDeviceSchema: Schema<InputDevice> = enumValues(Object.values(InputDevice));
 
+export type HotkeySource = 'Both' | 'Physical' | 'Synthetic';
+export const hotkeySourceSchema: Schema<HotkeySource> = enumValues(['Both', 'Physical', 'Synthetic']);
+
 /**
  * All 19 supported macro action types.
  */

@@ -231,6 +231,8 @@ export class GlobalControlCoordinator {
         scopeTitle: targetWindowOnly ? String(playback['targetWindowTitle'] ?? '') : undefined,
         description: `Macro: ${macro.name}`,
         isMacroHotkey: true,
+        hotkeySource: playback.hotkeySource === 'Physical' || playback.hotkeySource === 'Synthetic'
+          ? playback.hotkeySource : 'Both',
         macroId: macro.id,
         passThrough,
         targetWindowOnly,

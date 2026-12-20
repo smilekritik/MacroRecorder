@@ -11,16 +11,23 @@ use std::time::Duration;
 
 use crate::timing::clock::{microseconds_to_ticks, ticks_to_microseconds};
 
-/// Base diagnostics marker prefix (ASCII 'MR\0\0').
-pub const INJECTION_MARKER_BASE: usize = 0x4D520000;
+/// Reserve the high 16 bits of dwExtraInfo for 'MR'. The bare tag identifies
+/// playback events that must not complete a pending confirmation.
+const SEQUENCE_MASK: usize = usize::MAX >> 16;
+pub const INJECTION_MARKER_BASE: usize = 0x4D52 << (usize::BITS - 16);
+
+pub fn is_playback_marker(marker: usize) -> bool {
+    marker & !SEQUENCE_MASK == INJECTION_MARKER_BASE
+}
 
 /// Global monotonic sequence generator for SendInput extra info markers.
-static SEQUENCE: AtomicUsize = AtomicUsize::new(INJECTION_MARKER_BASE);
+static SEQUENCE: AtomicUsize = AtomicUsize::new(0);
 
 /// Generates the next unique diagnostics marker for an injected event.
 #[inline]
 pub fn next_marker() -> usize {
-    SEQUENCE.fetch_add(1, Ordering::Relaxed)
+    let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    INJECTION_MARKER_BASE | (1 + sequence % SEQUENCE_MASK)
 }
 
 /// Thread-safe tracker coordinating pending hook confirmations between injector and hook callbacks.
@@ -128,7 +135,11 @@ mod tests {
         let m1 = next_marker();
         let m2 = next_marker();
         assert!(m2 > m1);
-        assert!(m1 >= INJECTION_MARKER_BASE);
+        assert!(m1 > INJECTION_MARKER_BASE);
+        assert!(is_playback_marker(m1));
+        assert!(is_playback_marker(INJECTION_MARKER_BASE));
+        assert!(!is_playback_marker(0));
+        assert!(!is_playback_marker(0x12345678));
     }
 
     #[test]

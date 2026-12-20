@@ -378,7 +378,7 @@ describe('binds', () => {
       macro({ id: 'm2', hotkey: { virtualKey: 0, mouseButton: 'None', wheel: 'Up' } }),
     ]);
     const list = hotkey.getRegisteredHotkeys();
-    expect(list.find((item) => item.macroId === 'm1')).toMatchObject({ mouseButton: 'X1' });
+    expect(list.find((item) => item.macroId === 'm1')).toMatchObject({ mouseButton: 'X1', hotkeySource: 'Both' });
     expect(list.find((item) => item.macroId === 'm2')).toMatchObject({ wheel: 'Up' });
   });
 
@@ -386,10 +386,11 @@ describe('binds', () => {
     const { coordinator, hotkey } = control();
     coordinator.refreshMacroHotkeys([macro({
       hotkey: { virtualKey: 65 },
-      playback: { passThroughHotkey: true, hotkeyScopedToTarget: true, targetProcessName: 'game.exe', targetWindowTitle: 'Game' },
+      playback: { hotkeySource: 'Synthetic', passThroughHotkey: true, hotkeyScopedToTarget: true, targetProcessName: 'game.exe', targetWindowTitle: 'Game' },
     })]);
     expect(hotkey.getRegisteredHotkeys().find((item) => item.macroId === 'm1')).toMatchObject({
       passThrough: true,
+      hotkeySource: 'Synthetic',
       scopeProcess: 'game.exe',
       scopeTitle: 'Game',
     });

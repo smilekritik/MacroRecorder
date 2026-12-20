@@ -73,7 +73,7 @@ export interface DiagnosticsJsonExportOptions {
  * Options for generating privacy-safe diagnostic bundles (.zip).
  */
 export interface DiagnosticBundleOptions {
-  /** Application version string. Defaults to '1.0.0.0'. */
+  /** Application version string. Defaults to '1.1.0.0'. */
   readonly appVersion?: string | undefined;
   /** Operating system description. */
   readonly os?: string | undefined;

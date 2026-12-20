@@ -75,6 +75,7 @@ export class NativeHotkeyAdapter implements IHotkeyAdapter {
         mouseButton: registration.mouseButton,
         wheel: registration.wheel,
         passThrough: registration.passThrough,
+        hotkeySource: registration.hotkeySource,
         scopeProcess: registration.scopeProcess,
         scopeTitle: registration.scopeTitle,
         macroId: registration.isMacroHotkey ? registration.macroId : undefined,

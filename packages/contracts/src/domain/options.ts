@@ -16,6 +16,8 @@ import {
   activationModeSchema,
   FocusLossBehavior,
   focusLossBehaviorSchema,
+  type HotkeySource,
+  hotkeySourceSchema,
   OverlayCardOverride,
   overlayCardOverrideSchema,
   TargetMode,
@@ -27,6 +29,7 @@ export interface PlaybackOptions {
   readonly targetMode: TargetMode;
   readonly focusLossBehavior: FocusLossBehavior;
   readonly passThroughHotkey: boolean;
+  readonly hotkeySource: HotkeySource;
   readonly hotkeyScopedToTarget: boolean;
   readonly targetProcessName: string;
   readonly targetWindowTitle: string;
@@ -49,6 +52,8 @@ export interface PlaybackOptionsWire {
   readonly focusLossBehavior?: FocusLossBehavior | undefined;
   readonly PassThroughHotkey?: boolean | undefined;
   readonly passThroughHotkey?: boolean | undefined;
+  readonly HotkeySource?: HotkeySource | undefined;
+  readonly hotkeySource?: HotkeySource | undefined;
   readonly HotkeyScopedToTarget?: boolean | undefined;
   readonly hotkeyScopedToTarget?: boolean | undefined;
   readonly TargetProcessName?: string | undefined;
@@ -78,6 +83,7 @@ export const DEFAULT_PLAYBACK_OPTIONS: PlaybackOptions = {
   targetMode: TargetMode.ForegroundAtStart,
   focusLossBehavior: FocusLossBehavior.Continue,
   passThroughHotkey: false,
+  hotkeySource: 'Both',
   hotkeyScopedToTarget: false,
   targetProcessName: '',
   targetWindowTitle: '',
@@ -102,6 +108,7 @@ export const playbackOptionsSchema: Schema<PlaybackOptions> = object({
   targetMode: targetModeSchema,
   focusLossBehavior: focusLossBehaviorSchema,
   passThroughHotkey: boolean(),
+  hotkeySource: hotkeySourceSchema,
   hotkeyScopedToTarget: boolean(),
   targetProcessName: string(),
   targetWindowTitle: string(),
@@ -136,6 +143,7 @@ export function parsePlaybackOptionsWire(
     targetMode: obj.targetMode ?? obj.TargetMode ?? TargetMode.ForegroundAtStart,
     focusLossBehavior: obj.focusLossBehavior ?? obj.FocusLossBehavior ?? FocusLossBehavior.Continue,
     passThroughHotkey: obj.passThroughHotkey ?? obj.PassThroughHotkey ?? false,
+    hotkeySource: obj.hotkeySource ?? obj.HotkeySource ?? DEFAULT_PLAYBACK_OPTIONS.hotkeySource,
     hotkeyScopedToTarget: obj.hotkeyScopedToTarget ?? obj.HotkeyScopedToTarget ?? false,
     targetProcessName: obj.targetProcessName ?? obj.TargetProcessName ?? '',
     targetWindowTitle: obj.targetWindowTitle ?? obj.TargetWindowTitle ?? '',

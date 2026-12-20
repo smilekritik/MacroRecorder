@@ -332,6 +332,10 @@ async function verifyProduction(options = {}) {
       const path = require('path');
       const fs = require('fs');
       const asarPath = path.resolve('resources/app.asar');
+      const manifest = JSON.parse(fs.readFileSync(path.join(asarPath, 'package.json'), 'utf8'));
+      if (manifest.version !== '${config.version}') {
+        throw new Error('Unexpected app version ' + manifest.version);
+      }
       const entries = fs.readdirSync(asarPath);
       if (!entries.includes('main.cjs') || !entries.includes('index.html')) {
         throw new Error('ASAR missing core entry points');

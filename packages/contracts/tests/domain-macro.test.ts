@@ -23,7 +23,23 @@ describe('Schema 12 MacroDefinition and Events', () => {
     expect(def.isEnabled).toBe(true);
     expect(def.recording.keyboard).toBe(true);
     expect(def.playback.activationMode).toBe('Once');
+    expect(def.playback.hotkeySource).toBe('Both');
     expect(def.playback.speed).toBe(1.0);
+  });
+
+  it('preserves the hotkey source across saves and defaults old macros to both sources', () => {
+    const macro = createDefaultMacroDefinition();
+    const legacy = toWireMacroDefinition(macro, true);
+    expect(legacy.Playback).not.toHaveProperty('HotkeySource');
+    expect(parseMacroDefinition(legacy)).toMatchObject({ data: { playback: { hotkeySource: 'Both' } } });
+    for (const hotkeySource of ['Physical', 'Synthetic'] as const) {
+      const edited = { ...macro, playback: { ...macro.playback, hotkeySource } };
+      for (const pascal of [true, false]) {
+        expect(parseMacroDefinition(toWireMacroDefinition(edited, pascal))).toMatchObject({
+          success: true, data: { playback: { hotkeySource } },
+        });
+      }
+    }
   });
 
   it('preserves 64-bit integer microseconds without floating point drift', () => {

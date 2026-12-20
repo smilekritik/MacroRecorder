@@ -3,7 +3,7 @@
  */
 
 import { boolean, integer, object, optional, string, type Schema } from '../common/validation.js';
-import { GamepadOutputType, gamepadOutputTypeSchema } from '../domain/enums.js';
+import { GamepadOutputType, gamepadOutputTypeSchema, type HotkeySource, hotkeySourceSchema } from '../domain/enums.js';
 import { type GamepadSnapshot, gamepadSnapshotSchema } from '../descriptors/controller.js';
 
 export interface InjectKeyboardCommand {
@@ -70,12 +70,14 @@ export const releaseAllInputsCommandSchema: Schema<ReleaseAllInputsCommand> = ob
 });
 
 export interface RegisterNativeHotkeyCommand {
+  readonly hotkeySource?: HotkeySource | undefined;
   readonly id: number;
   readonly virtualKey: number;
   readonly modifiers: number;
 }
 
 export const registerNativeHotkeyCommandSchema: Schema<RegisterNativeHotkeyCommand> = object({
+  hotkeySource: optional(hotkeySourceSchema),
   id: integer({ min: 1 }),
   virtualKey: integer({ min: 0, max: 255 }),
   modifiers: integer({ min: 0 }),

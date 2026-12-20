@@ -3,7 +3,7 @@
 //! Enforces:
 //! - Sub-millisecond callback execution well below Windows `LowLevelHooksTimeout`.
 //! - Detection and filtering of synthetic injected input (`LLKHF_INJECTED`, `LLMHF_INJECTED`).
-//! - Marking injected key-downs to swallow matching `WM_HOTKEY` events.
+//! - Distinguishing external keyboard commands from our own playback.
 //! - Hook-driven keyboard bind evaluation with pass-through and autorepeat suppression.
 //! - Clean installation and deterministic release across reloads and shutdowns.
 
@@ -21,13 +21,24 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::api::events::{NativeKeyboardHookEvent, NativeMouseHookEvent};
 use crate::error::{NativeError, NativeResult};
 use crate::hotkeys::binding::{MouseButton, WheelDirection};
-use crate::hotkeys::manager::HotkeyManager;
+use crate::hotkeys::manager::{HotkeyManager, InputSource};
 use crate::input_capture::exclusion::ApplicationControlFilter;
+use crate::input_injection::confirmation::is_playback_marker;
 
 /// Low-level keyboard hook flag indicating injected event (bit 4).
 pub const LLKHF_INJECTED: u32 = 0x00000010;
 /// Low-level mouse hook flag indicating injected event (bit 0).
 pub const LLMHF_INJECTED: u32 = 0x00000001;
+
+fn input_source(injected: bool, extra_info: usize) -> InputSource {
+    if !injected {
+        InputSource::Physical
+    } else if is_playback_marker(extra_info) {
+        InputSource::Playback
+    } else {
+        InputSource::External
+    }
+}
 
 /// Callback for captured keyboard events.
 pub type KeyboardEventCallback = Arc<dyn Fn(NativeKeyboardHookEvent) + Send + Sync + 'static>;
@@ -170,7 +181,7 @@ impl LowLevelHookCapture {
 
             if is_down || is_up {
                 let data = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
-                let is_injected = (data.flags.0 & LLKHF_INJECTED) != 0;
+                let source = input_source(data.flags.0 & LLKHF_INJECTED != 0, data.dwExtraInfo);
                 let now = Self::now_micros();
 
                 let (hotkey_mgr, exclusion, kbd_cb, inj_cb) = {
@@ -188,16 +199,10 @@ impl LowLevelHookCapture {
                     }
                 };
 
-                if is_injected {
-                    // Record injected observer notification
+                if source != InputSource::Physical {
+                    // Observe confirmations, but keep all injected input out of recordings.
                     if let Some(cb) = inj_cb {
                         cb(data.dwExtraInfo, now);
-                    }
-
-                    // Synthetic keystroke from SendInput or another macro: mark key down
-                    // so matching WM_HOTKEY can be swallowed by HotkeyManager!
-                    if is_down {
-                        hotkey_mgr.mark_injected_key_down(data.vkCode);
                     }
                 } else {
                     let extended = (data.flags.0 & 1) != 0;
@@ -215,12 +220,13 @@ impl LowLevelHookCapture {
                             });
                         }
                     }
+                }
 
-                    // Check hook-driven keyboard binds: pass-through and swallow logic
-                    if hotkey_mgr.handle_keyboard_hook(data.vkCode, is_down) {
-                        // Key is eaten: do NOT pass down the hook chain; foreground app never sees it!
-                        return LRESULT(1);
-                    }
+                if is_up && source != InputSource::Playback {
+                    crate::engine::manager::engine().notify_input_released(data.vkCode, None, source);
+                }
+                if hotkey_mgr.handle_keyboard_hook(data.vkCode, is_down, source) {
+                    return LRESULT(1);
                 }
             }
         }
@@ -233,7 +239,7 @@ impl LowLevelHookCapture {
         if code >= 0 {
             let msg = wparam.0 as u32;
             let data = &*(lparam.0 as *const MSLLHOOKSTRUCT);
-            let is_injected = (data.flags & LLMHF_INJECTED) != 0;
+            let source = input_source(data.flags & LLMHF_INJECTED != 0, data.dwExtraInfo);
             let now = Self::now_micros();
 
             let (hotkey_mgr, exclusion, mouse_cb, inj_cb) = {
@@ -251,11 +257,12 @@ impl LowLevelHookCapture {
                 }
             };
 
-            if is_injected {
+            if source != InputSource::Physical {
                 if let Some(cb) = inj_cb {
                     cb(data.dwExtraInfo, now);
                 }
-            } else {
+            }
+            if source != InputSource::Playback {
                 let mut event_type = "MouseMove";
                 let mut button = MouseButton::None;
                 let mut wheel_delta = 0i32;
@@ -311,8 +318,8 @@ impl LowLevelHookCapture {
 
                 // Activate mouse hotkey if button down or wheel
                 if button != MouseButton::None && event_type == "MouseButtonDown" {
-                    if let Some(action) = hotkey_mgr.handle_mouse_button(button) {
-                        action();
+                    if let Some(action) = hotkey_mgr.handle_mouse_button(button, source) {
+                        action(source);
                     }
                 } else if event_type == "Wheel" {
                     let dir = if wheel_delta >= 0 {
@@ -320,13 +327,16 @@ impl LowLevelHookCapture {
                     } else {
                         WheelDirection::Down
                     };
-                    if let Some(action) = hotkey_mgr.handle_mouse_wheel(dir) {
-                        action();
+                    if let Some(action) = hotkey_mgr.handle_mouse_wheel(dir, source) {
+                        action(source);
                     }
                 }
 
                 // Check exclusion filter for management buttons
-                if !exclusion.is_button_excluded(button) {
+                if event_type == "MouseButtonUp" {
+                    crate::engine::manager::engine().notify_input_released(0, Some(&button.to_string()), source);
+                }
+                if source == InputSource::Physical && !exclusion.is_button_excluded(button) {
                     if let Some(cb) = mouse_cb {
                         cb(NativeMouseHookEvent {
                             event_type: event_type.to_string(),
@@ -353,9 +363,20 @@ impl Drop for LowLevelHookCapture {
 }
 
 #[cfg(test)]
-mod clock_tests {
-    use super::LowLevelHookCapture;
+mod tests {
+    use super::*;
+    use crate::input_injection::confirmation::{next_marker, INJECTION_MARKER_BASE};
     use crate::timing::clock::get_microseconds;
+
+    #[test]
+    fn input_source_requires_both_injection_flag_and_playback_tag() {
+        let marker = next_marker();
+        assert_eq!(input_source(false, marker), InputSource::Physical);
+        assert_eq!(input_source(true, 0), InputSource::External);
+        assert_eq!(input_source(true, 1234), InputSource::External);
+        assert_eq!(input_source(true, marker), InputSource::Playback);
+        assert_eq!(input_source(true, INJECTION_MARKER_BASE), InputSource::Playback);
+    }
 
     #[test]
     fn capture_timestamps_use_the_scheduler_monotonic_clock() {

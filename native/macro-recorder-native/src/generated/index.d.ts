@@ -39,6 +39,7 @@ export interface ReleaseAllInputsCommand {
 }
 
 export interface RegisterNativeHotkeyCommand {
+  hotkeySource?: 'Both' | 'Physical' | 'Synthetic';
   id: number;
   virtualKey: number;
   modifiers: number;

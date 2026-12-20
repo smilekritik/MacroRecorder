@@ -226,7 +226,7 @@ Set-Content -LiteralPath $uninstallerPath -Value $uninstallerScript -Encoding UT
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MacroRecorder"
 if (-not (Test-Path -LiteralPath $uninstallKey)) { New-Item -Path $uninstallKey -Force | Out-Null }
 Set-ItemProperty -Path $uninstallKey -Name "DisplayName" -Value "Macro Recorder"
-Set-ItemProperty -Path $uninstallKey -Name "DisplayVersion" -Value "1.0.0"
+Set-ItemProperty -Path $uninstallKey -Name "DisplayVersion" -Value "1.1.0"
 Set-ItemProperty -Path $uninstallKey -Name "Publisher" -Value "smilekritik"
 Set-ItemProperty -Path $uninstallKey -Name "InstallLocation" -Value $TargetDir
 Set-ItemProperty -Path $uninstallKey -Name "DisplayIcon" -Value "$iconPath,0"

@@ -247,9 +247,6 @@ pub fn initialize_native_runtime(env: Env, callback: Option<JsFunction>) -> napi
         let sess_kbd = Arc::clone(&session);
         input_capture.set_keyboard_callback(Arc::new(move |evt| {
             let engine = crate::engine::manager::engine();
-            if evt.event_type == "KeyUp" {
-                engine.notify_input_released(evt.virtual_key, None);
-            }
             // Without a recording, physical input never crosses into JavaScript.
             if engine.is_recording() {
                 let _ = sess_kbd.emit_event(NativeCallbackPayload::keyboard_hook(evt));
@@ -259,9 +256,6 @@ pub fn initialize_native_runtime(env: Env, callback: Option<JsFunction>) -> napi
         let sess_mouse = Arc::clone(&session);
         input_capture.set_mouse_callback(Arc::new(move |evt| {
             let engine = crate::engine::manager::engine();
-            if evt.event_type == "MouseButtonUp" {
-                engine.notify_input_released(0, Some(evt.button.as_str()));
-            }
             // Relative motion is recorded from Raw Input, so hook moves are never forwarded.
             if engine.is_recording() && evt.event_type != "MouseMove" {
                 let _ = sess_mouse.emit_event(NativeCallbackPayload::mouse_hook(evt));
@@ -588,12 +582,12 @@ fn binding_from_command(command: &RegisterNativeHotkeyCommand) -> HotkeyBinding 
 fn hotkey_action(command: &RegisterNativeHotkeyCommand) -> HotkeyAction {
     let id = command.id;
     if command.emergency.unwrap_or(false) {
-        return Arc::new(|| crate::engine::manager::engine().emergency_stop("Emergency stop shortcut pressed"));
+        return Arc::new(|_| crate::engine::manager::engine().emergency_stop("Emergency stop shortcut pressed"));
     }
     if let Some(macro_id) = command.macro_id.clone() {
-        return Arc::new(move || crate::engine::manager::engine().activate(&macro_id));
+        return Arc::new(move |source| crate::engine::manager::engine().activate_from(&macro_id, source));
     }
-    Arc::new(move || {
+    Arc::new(move |_| {
         crate::engine::manager::engine().report(crate::engine::manager::EngineEventPayload {
             kind: "hotkey".into(),
             hotkey_id: Some(id),
@@ -613,8 +607,16 @@ fn hotkey_policy(command: &RegisterNativeHotkeyCommand) -> Option<crate::hotkeys
             });
             predicate
         });
-    (pass_through || scope.is_some())
-        .then(|| crate::hotkeys::manager::HotkeyPolicy::new(pass_through, scope))
+    use crate::hotkeys::manager::HotkeySource;
+    let is_macro = command.macro_id.is_some() && !command.emergency.unwrap_or(false);
+    let filter = match (is_macro, command.hotkey_source.as_deref()) {
+        (true, Some("Synthetic")) => HotkeySource::Synthetic,
+        (true, None | Some("Both")) => HotkeySource::Both,
+        _ => HotkeySource::Physical,
+    };
+    (is_macro || pass_through || scope.is_some()).then(|| {
+        crate::hotkeys::manager::HotkeyPolicy { filter, pass_through, should_fire: scope }
+    })
 }
 
 /// Reports whether each gesture is free, by briefly trying to register it.

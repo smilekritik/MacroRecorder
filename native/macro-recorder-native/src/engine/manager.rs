@@ -19,6 +19,7 @@ use crate::engine::runner::{EngineBackend, Runner};
 use crate::engine::thread_priority::TimingCriticalScope;
 use crate::error::{NativeError, NativeResult};
 use crate::gamepad::shared_gamepad::SharedVirtualGamepad;
+use crate::hotkeys::manager::InputSource;
 use crate::input_injection::confirmation::ConfirmationTracker;
 use crate::input_injection::facade::WindowsInputInjector;
 use crate::input_injection::receipt::DispatchReceipt;
@@ -303,6 +304,7 @@ impl EngineBackend for LiveBackend {
 }
 
 struct SessionEntry {
+    trigger_source: InputSource,
     id: i64,
     plan: Arc<CompiledPlan>,
     automatic: bool,
@@ -469,6 +471,7 @@ impl Engine {
                     "Automatic",
                     TargetChoice::FromPlan,
                     true,
+                    InputSource::Physical,
                     None,
                 );
             }
@@ -507,12 +510,17 @@ impl Engine {
             activation,
             TargetChoice::Resolved(target),
             false,
+            InputSource::Physical,
             None,
         ))
     }
 
     /// Handles a bind press. Runs on the capture thread.
     pub fn activate(&'static self, macro_id: &str) {
+        self.activate_from(macro_id, InputSource::Physical);
+    }
+
+    pub fn activate_from(&'static self, macro_id: &str, source: InputSource) {
         let Some(plan) = self.plans.read().unwrap().by_id.get(macro_id).cloned() else {
             return;
         };
@@ -544,17 +552,18 @@ impl Engine {
             }
             (Some(_), _) => return,
         };
-        self.spawn_session(plan, "Hotkey", TargetChoice::FromPlan, false, predecessor);
+        self.spawn_session(plan, "Hotkey", TargetChoice::FromPlan, false, source, predecessor);
     }
 
     /// Ends while-held sessions whose gesture was released. Runs on the capture thread.
     #[inline]
-    pub fn notify_input_released(&self, virtual_key: u32, button: Option<&str>) {
+    pub fn notify_input_released(&self, virtual_key: u32, button: Option<&str>, source: InputSource) {
         if self.while_held_sessions.load(Ordering::Relaxed) == 0 {
             return;
         }
         for entry in self.sessions.lock().unwrap().iter() {
             if entry.plan.activation == Activation::WhileHeld
+                && entry.trigger_source == source
                 && gesture_released(&entry.plan.source, virtual_key, button)
             {
                 entry.control.cancel();
@@ -680,6 +689,7 @@ impl Engine {
         activation: &str,
         target: TargetChoice,
         automatic: bool,
+        trigger_source: InputSource,
         predecessor: Option<JoinHandle<()>>,
     ) -> i64 {
         let id = self.next_session.fetch_add(1, Ordering::SeqCst);
@@ -694,6 +704,7 @@ impl Engine {
             macro_name: Arc::clone(&plan.name),
         });
         let entry = Arc::new(SessionEntry {
+            trigger_source,
             id,
             plan,
             automatic,

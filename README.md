@@ -27,8 +27,8 @@ Get the latest build from [Releases](https://github.com/smilekritik/MacroRecorde
 
 | File | Use it when |
 | --- | --- |
-| `MacroRecorder-1.0.0-win-x64-portable.zip` | You want no installation. Extract it and run `MacroRecorder.exe`. Your macros stay in a `Data` folder beside the exe |
-| `MacroRecorder-Setup-1.0.0-x64.exe` | You want it installed. Run it, then run `setup.cmd` from the extracted folder. Your macros stay in `%LocalAppData%\MacroRecorder` |
+| `MacroRecorder-1.1.0-win-x64-portable.zip` | You want no installation. Extract it and run `MacroRecorder.exe`. Your macros stay in a `Data` folder beside the exe |
+| `MacroRecorder-Setup-1.1.0-x64.exe` | You want it installed. Run it, then run `setup.cmd` from the extracted folder. Your macros stay in `%LocalAppData%\MacroRecorder` |
 
 The builds are not code-signed, so Windows SmartScreen or an antivirus may warn you. See [Security and false positives](#security-and-false-positives). You can compare your download with `SHA256SUMS.txt`, or [build it yourself](#build-from-source).
 
@@ -39,6 +39,8 @@ The builds are not code-signed, so Windows SmartScreen or an antivirus may warn 
 3. When recording, press `F7` to start and `F8` to stop, then press **Save changes**.
 4. Click the **Macro shortcut** field and press the key that should start the macro.
 5. Turn on **Macro enabled** and press your shortcut in any application.
+
+Under **Playback → Hotkey source**, each macro accepts physical and synthetic input by default. Choose **Physical only** for manual control or **Synthetic only** to let an external macro tool or a computer-use AI agent trigger it. To call another macro inside Macro Recorder, add a **Run macro** action.
 
 `F10` is the emergency stop: it stops every macro and releases all held keys. Try new macros somewhere safe first.
 
@@ -106,8 +108,8 @@ cd MacroRecorder
 | Output | What it is |
 | --- | --- |
 | `MacroRecorder-portable-win-x64\MacroRecorder.exe` | Ready to run. Keeps its data in a `Data` folder beside the exe |
-| `MacroRecorder-Setup-1.0.0-x64.exe` | Self-extracting setup archive. Extract it, then run `setup.cmd` from the extracted folder |
-| `MacroRecorder-1.0.0-win-x64-portable.zip` | The portable build as an archive |
+| `MacroRecorder-Setup-1.1.0-x64.exe` | Self-extracting setup archive. Extract it, then run `setup.cmd` from the extracted folder |
+| `MacroRecorder-1.1.0-win-x64-portable.zip` | The portable build as an archive |
 | `SHA256SUMS.txt` | Checksums of the files above |
 
 `build.bat --full` also runs type checks, lint, unit, compatibility and Rust tests. These commands do not launch the application UI. UI tests require a separate, explicit command; see [CONTRIBUTING.md](CONTRIBUTING.md#optional-ui-tests).

@@ -54,7 +54,7 @@ export function buildDiagnosticSummary(
   options?: DiagnosticBundleOptions,
 ): Record<string, unknown> {
   const generatedAt = options?.generatedAt ?? new Date().toISOString();
-  const appVersion = options?.appVersion ?? '1.0.0.0';
+  const appVersion = options?.appVersion ?? '1.1.0.0';
   const os =
     options?.os ??
     (typeof process !== 'undefined'

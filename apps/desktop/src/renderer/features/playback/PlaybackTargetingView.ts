@@ -1,8 +1,10 @@
 import React from 'react';
+import { useLocalization } from '../../hooks/useLocalization.js';
 import { PillSwitch } from '../../design-system/PillSwitch.js';
 import { Select, type SelectOption } from '../../design-system/Select.js';
 import {
   FocusLossBehavior,
+  type HotkeySource,
   OverlayCardOverride,
   TargetMode,
 } from '../../../../../../packages/contracts/src/index.js';
@@ -40,6 +42,7 @@ export function PlaybackTargetingView({
   disabled = false,
   className = '',
 }: PlaybackTargetingViewProps) {
+  const { t } = useLocalization();
   const isSpecificWindow = options.targetMode === TargetMode.SpecificWindow;
 
   const handleTargetModeChange = (mode: TargetMode) => {
@@ -167,13 +170,29 @@ export function PlaybackTargetingView({
         ),
     ),
 
-    // Card 2: Pass-through hotkey
+    // Card 2: Hotkey source and pass-through
     React.createElement(
       'div',
       {
         className:
           'flex flex-col rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] p-4',
       },
+      React.createElement(Select, {
+        label: t('Hotkey source'),
+        options: [
+          { value: 'Both', label: t('Physical and synthetic') },
+          { value: 'Physical', label: t('Physical only') },
+          { value: 'Synthetic', label: t('Synthetic only') },
+        ],
+        value: options.hotkeySource ?? 'Both',
+        onChange: (value) => onChange({ ...options, hotkeySource: value as HotkeySource }),
+        disabled,
+      }),
+      React.createElement(
+        'p',
+        { className: 'text-[12px] text-[var(--color-text-muted)] mt-2 mb-4 leading-relaxed' },
+        t('Synthetic input includes commands from other apps such as Skydive. Macro Recorder ignores its own playback.'),
+      ),
       React.createElement(
         'div',
         { className: 'flex items-start justify-between gap-3' },

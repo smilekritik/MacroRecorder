@@ -25,8 +25,8 @@ Welcome to **Macro Recorder**, a precision automation and macro execution applic
 ## 1. Installation & Setup
 
 Macro Recorder is distributed in two formats:
-- **Setup archive (`MacroRecorder-Setup-1.0.0-x64.exe`)**: Extract it, then run `setup.cmd` from the extracted folder. Setup installs to `%LocalAppData%\Programs\MacroRecorder`, configures Start Menu and Desktop shortcuts, registers `.mrmacro` and `.macro.json` file associations, and registers with Windows Add/Remove Programs.
-- **Portable Distribution (`MacroRecorder-1.0.0-win-x64-portable.zip`)**: Extract to any folder or USB drive. Placing a file named `portable.dat` in the folder forces all library macros and configuration to be stored in the local `Data/` subdirectory.
+- **Setup archive (`MacroRecorder-Setup-1.1.0-x64.exe`)**: Extract it, then run `setup.cmd` from the extracted folder. Setup installs to `%LocalAppData%\Programs\MacroRecorder`, configures Start Menu and Desktop shortcuts, registers `.mrmacro` and `.macro.json` file associations, and registers with Windows Add/Remove Programs.
+- **Portable Distribution (`MacroRecorder-1.1.0-win-x64-portable.zip`)**: Extract to any folder or USB drive. Placing a file named `portable.dat` in the folder forces all library macros and configuration to be stored in the local `Data/` subdirectory.
 
 ### System Requirements
 - **OS**: Windows 10 (version 1809+) or Windows 11 64-bit (x64).
@@ -110,6 +110,20 @@ Every action on the timeline is represented as an editable row.
 ## 5. Playback & Global Hotkeys
 
 Bind any macro to a global hotkey combination (e.g. `Ctrl+Shift+E`, mouse X1 button, or wheel click).
+
+### Hotkey source
+
+Select a macro and open **Playback → Hotkey source**. This setting controls which key, mouse button or wheel events can start that macro.
+
+| Setting | What starts the macro |
+| --- | --- |
+| Physical and synthetic | Both device input and external software commands. This is the default for new and existing macros. |
+| Physical only | Input Windows reports as physical, such as a key pressed on your keyboard. |
+| Synthetic only | Input Windows marks as injected by another program, such as an external macro tool or an AI agent controlling the PC. |
+
+For example, assign `X` and choose **Synthetic only**. An agent can send the `X` key to run the macro. Pressing `X` yourself will not start it. The filter applies to all external programs, so it cannot restrict a shortcut to one specific agent.
+
+Macro Recorder excludes its own playback in every mode. To call macro B from macro A, open A and choose **Add action → Flow control → Run macro…**, then select B. A resumes when B finishes. The engine rejects circular calls such as A → B → A.
 
 ### Repeat Modes (What a Second Press Does)
 1. **Run once to completion**: The macro plays through and stops. Subsequent presses while running are ignored.
