@@ -265,6 +265,50 @@ describe('recording', () => {
     expect(capture.setRecording).toHaveBeenLastCalledWith(true, true);
   });
 
+  it.each([
+    { name: 'all enabled', disabled: [], excluded: [] },
+    { name: 'keyboard disabled', disabled: ['keyboard'], excluded: ['KeyDown', 'KeyUp'] },
+    { name: 'mouse buttons disabled', disabled: ['mouseButtons'], excluded: ['MouseButtonDown', 'MouseButtonUp'] },
+    { name: 'mouse movement disabled', disabled: ['mouseMovement'], excluded: ['MouseMove'] },
+    { name: 'mouse wheel disabled', disabled: ['mouseWheel'], excluded: ['Wheel', 'HorizontalWheel'] },
+    { name: 'gamepad disabled', disabled: ['gamepad'], excluded: ['GamepadButtonDown', 'GamepadButtonUp', 'GamepadAxis'] },
+    {
+      name: 'all disabled',
+      disabled: ['keyboard', 'mouseButtons', 'mouseMovement', 'mouseWheel', 'gamepad'],
+      excluded: ['KeyDown', 'KeyUp', 'MouseButtonDown', 'MouseButtonUp', 'MouseMove', 'Wheel', 'HorizontalWheel', 'GamepadButtonDown', 'GamepadButtonUp', 'GamepadAxis'],
+    },
+  ] as const)('records only enabled input sources: $name', ({ disabled, excluded }) => {
+    const { coordinator } = recorder();
+    const options = { keyboard: true, mouseButtons: true, mouseMovement: true, mouseWheel: true, gamepad: true };
+    for (const source of disabled) options[source] = false;
+
+    // Feed the same stream of captured events to the real recording coordinator for every case.
+    const input = [
+      event('KeyDown', 100_000, { device: 'Keyboard', virtualKey: 65, scanCode: 30 }),
+      event('KeyUp', 110_000, { device: 'Keyboard', virtualKey: 65, scanCode: 30 }),
+      event('MouseButtonDown', 120_000, { device: 'Mouse', button: 'Left' }),
+      event('MouseButtonUp', 130_000, { device: 'Mouse', button: 'Left' }),
+      event('MouseMove', 140_000, { device: 'Mouse', deltaX: 3, deltaY: -4 }),
+      event('Wheel', 150_000, { device: 'Mouse', wheelDelta: 120 }),
+      event('HorizontalWheel', 160_000, { device: 'Mouse', wheelDelta: -120 }),
+      event('GamepadButtonDown', 170_000, { device: 'Gamepad', gamepadButton: 'A', padIndex: 0 }),
+      event('GamepadButtonUp', 180_000, { device: 'Gamepad', gamepadButton: 'A', padIndex: 0 }),
+      event('GamepadAxis', 190_000, { device: 'Gamepad', gamepadAxis: 'LeftStickX', axisValue: 123, padIndex: 0 }),
+    ];
+    const enabled = input.filter((item) => !excluded.some((type) => type === item.type));
+    const origin = enabled[0]?.timeMicroseconds ?? 0;
+    const expected = enabled.map((item) => ({ ...item, timeMicroseconds: item.timeMicroseconds - origin }));
+
+    const emitted: MacroEvent[] = [];
+    coordinator.onEvent((item) => emitted.push(item));
+    coordinator.start(options);
+    const accepted = input.filter((item) => coordinator.addEvent(item, item.timeMicroseconds));
+    expect(accepted).toEqual(enabled);
+    expect(coordinator.recordedCount).toBe(expected.length);
+    expect(emitted).toEqual(expected);
+    expect(coordinator.stop().events).toEqual(expected);
+  });
+
   it('ignores auto-repeat, releases without a press, and control gestures', () => {
     const { coordinator } = recorder();
     coordinator.start({});

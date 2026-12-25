@@ -1,8 +1,6 @@
 /**
  * @macro-recorder/desktop - E2E: Recording Workflows
  * Covers:
- * -: Independent Recording Source Toggles
- * -: First Allowed Event Origin (Starts at 0 us)
  * -: Management Hotkeys Exclusion
  * -: Overwrite, Continue, Append Choice Dialog
  * -: ChoiceWindow Dialog Surface
@@ -14,31 +12,6 @@
 import { test, expect } from './harness/test-fixture.js';
 
 test.describe('E2E: Recording Workflows (§2, §6)', () => {
-  test('Independent recording source toggles filter input streams', async ({ appContext }) => {
-    const recordingOptions = {
-      recordKeyboard: true,
-      recordMouseClicks: true,
-      recordMouseMoves: false, // disabled
-      recordMouseWheel: false, // disabled
-      recordGamepad: false,    // disabled
-    };
-
-    const isAllowed = (eventType: string) => {
-      if (eventType.startsWith('Key') && !recordingOptions.recordKeyboard) return false;
-      if (eventType === 'MouseMove' && !recordingOptions.recordMouseMoves) return false;
-      if (eventType.startsWith('MouseButton') && !recordingOptions.recordMouseClicks) return false;
-      if (eventType.includes('Wheel') && !recordingOptions.recordMouseWheel) return false;
-      if (eventType.startsWith('Gamepad') && !recordingOptions.recordGamepad) return false;
-      return true;
-    };
-
-    expect(isAllowed('KeyDown')).toBe(true);
-    expect(isAllowed('MouseButtonDown')).toBe(true);
-    expect(isAllowed('MouseMove')).toBe(false);
-    expect(isAllowed('Wheel')).toBe(false);
-    expect(isAllowed('GamepadButtonDown')).toBe(false);
-  });
-
   test('Window minimize on record start and restore on stop', async ({ appContext }) => {
     // 1. Trigger minimize
     await appContext.minimizeMain();
