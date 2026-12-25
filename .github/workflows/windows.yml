@@ -1,0 +1,52 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          architecture: x64
+          package-manager-cache: false
+
+      - name: Select the Windows x64 MSVC toolchain
+        run: rustup default stable-x86_64-pc-windows-msvc
+
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: corepack pnpm run typecheck
+
+      - name: Lint
+        run: corepack pnpm run lint
+
+      - name: Unit tests
+        run: corepack pnpm test
+
+      - name: Compatibility tests
+        run: corepack pnpm run test:compatibility
+
+      - name: Rust tests
+        run: corepack pnpm run test:rust
+
+      - name: Build native addon and desktop bundle
+        run: corepack pnpm run build

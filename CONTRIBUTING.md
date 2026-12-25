@@ -45,7 +45,7 @@ After changing only TypeScript, `pnpm run build:ui` skips the slower Rust compil
 | `pnpm run check` | Type check, lint, unit, compatibility and Rust tests |
 | `pnpm run release` | Check, build and package verification (`build.bat --full`); no UI tests |
 
-Run `pnpm run check` before opening a pull request.
+The Windows build workflow runs the type, lint, unit, compatibility and Rust checks on pull requests and pushes to `main`, then builds the native addon and desktop bundle. It does not package a release or run the interactive UI suites.
 
 ## Optional UI tests
 
