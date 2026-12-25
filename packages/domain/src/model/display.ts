@@ -17,6 +17,8 @@ import {
   WheelDirection,
 } from './types.js';
 
+export { formatMilliseconds } from '../diagnostics/projections.js';
+
 /**
  * Returns the end timestamp in integer microseconds for an event.
  * For OverlayText with duration, returns time + duration; for all other events, returns time.
@@ -27,14 +29,6 @@ export function getEventEndTimeMicroseconds(event: MacroEvent): number {
     return Number.isSafeInteger(sum) ? sum : Number.MAX_SAFE_INTEGER;
   }
   return event.timeMicroseconds;
-}
-
-/**
- * Formats a number with up to 3 decimal places without trailing zeroes, matching "0.###".
- */
-export function formatMilliseconds(ms: number): string {
-  const rounded = Math.round(ms * 1000) / 1000;
-  return rounded.toString();
 }
 
 /**

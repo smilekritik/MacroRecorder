@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { DispatchReceiptRecord } from '../../diagnostics/index.js';
 import {
   ActivationMode,
   applyRepeatCount,
@@ -933,6 +934,7 @@ describe('Cloning, Validation, and Forward Compatibility', () => {
       true,
       null,
     );
+    expect(receiptModel).toBeInstanceOf(DispatchReceiptRecord);
     expect(receiptModel.scheduledMilliseconds).toBe(1);
 
     const opt = createDefaultPlaybackOptions({ repeatCount: 4 });
