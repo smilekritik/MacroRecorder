@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
   createApiBridge,
   type IpcRendererTransport,
@@ -6,6 +6,10 @@ import {
 import { IpcChannels, IpcEventChannels } from '../channels.js';
 import { validatePreloadFilePath, validatePreloadRelativePath } from '../path-guard.js';
 import { IpcErrorCode } from '../types.js';
+import type { IpcChannelName as MainChannel } from '../../main/ipc/channels.js';
+import type * as Main from '../../main/ipc/types.js';
+import type { IpcChannelName as PreloadChannel } from '../channels.js';
+import type * as Preload from '../types.js';
 
 function createMockTransport(
   invokeHandler?: (channel: string, ...args: unknown[]) => Promise<unknown>,
@@ -42,6 +46,13 @@ function createMockTransport(
 
 describe('Preload IPC Bridge and Capability Security', () => {
   describe('Channel Whitelisting and Rejection of Arbitrary Bridges', () => {
+    it('keeps contract channels aligned with both allowlists and preserves each engine-state view', () => {
+      expectTypeOf<keyof Main.IpcContractMap>().toEqualTypeOf<MainChannel>();
+      expectTypeOf<keyof Preload.IpcContractMap>().toEqualTypeOf<PreloadChannel>();
+      expectTypeOf<Main.IpcResponseFor<'playback:get-status'>['state']>().toEqualTypeOf<Main.EngineState>();
+      expectTypeOf<Preload.IpcResponseFor<'playback:get-status'>['state']>().toEqualTypeOf<Preload.EngineState>();
+    });
+
     it('rejects unwhitelisted / generic channel invoke with PERMISSION_DENIED without invoking transport', async () => {
       const transport = createMockTransport();
       const bridge = createApiBridge(transport);
