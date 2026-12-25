@@ -12,9 +12,6 @@
  *   - Time scaling and overlay duration scaling.
  *   - Rebase to zero.
  *   - Automatic trigger detection.
- *
- * Satisfies §, §, §, §, §,
- * §, §, §, §, §, §.
  */
 
 import { describe, expect, it } from 'vitest';
